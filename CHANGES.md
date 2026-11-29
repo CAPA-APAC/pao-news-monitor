@@ -7,9 +7,10 @@ Plain-language log of what changed and why, for anyone who isn't reading the cod
 - **Compact rows.** Each article is one row: where it came from and when, the headline, and a small relevance dropdown (To review, High, Medium, Low, No relevance). Click a row to open it: the summary, category, type, notes, Open source, Translate, Edit title, Move and Remove are all in there. One row is open at a time; Done closes it.
 - **All / To review / Reviewed.** Three tabs above the list, each with a count, plus a Newest / Oldest sort. The old "Show" choices (High only, AI-suggested, Removed and so on) moved under the **Filters** button, which shows a number when one of them is narrowing the list.
 - **No more status colours here.** The green / amber / red dots and the coloured side bars are gone from the News tab; the **Status** tab is where you check whether the collector is healthy. The relevance dropdown is plain grey, with a light tint only for High and a dashed outline when it is still just the AI's suggestion.
-- **Search, dates and the rest.** Search is always visible. Refresh, Export CSV, OCR and Import are in the "..." menu beside Update news.
+- **One Filter button.** Dates, relevance (Show), scan type and news type now live behind a single filter-icon button next to Search; it shows a number when any of them has been changed. The panel drops down over the list and **Done** closes it. The date calendar shows one month at a time, so it no longer fills the screen on a phone. The chosen date range is shown under the heading.
+- **Update.** The green button now just says **Update**. Refresh, Export CSV, OCR and Import are in the "..." menu beside it.
 - **Keyboard.** J / K move between articles, **1 2 3 4** rate (and open the next one still to review), **O** opens the original, Esc closes the open row. When the AI has a suggestion, the open row has an **Accept** button.
-- **Phone.** The PAO list becomes a drop-down above the articles; the Filters button keeps the toolbar to three tidy rows.
+- **Phone.** The PAO list becomes a drop-down above the articles, and text, buttons and spacing are a size smaller across the app. In the Projects Tracker the calendar columns are narrower with smaller event chips, and the progress-line icons are smaller.
 - Repeated coverage of one event (for example WCOA) still folds into one "+N more" row.
 - Typing in Category or Notes and then clicking elsewhere no longer swallows that click. The teal buttons are readable in dark mode, and every tab uses the same 1320px page width.
 

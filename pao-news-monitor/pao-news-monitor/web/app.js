@@ -379,14 +379,14 @@
     if (focused) $(`#main [data-fk="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
     if (findHad) { const i = $(".src-find"); i?.focus(); i?.setSelectionRange(i.value.length, i.value.length); }
     updateMultiLabels();
-    updateFilterBadge(f);
     renderCalendar();
+    updateFilterBadge(f);
   }
 
   // the "Filters" button says how many of the hidden filters are narrowing the list
   function updateFilterBadge(f) {
     const n = (["hide_not", "all", "unreviewed", "reviewed"].includes(f.status) ? 0 : 1)
-      + $$(".nh-more .multi.narrowed").length + (f.baseline ? 1 : 0);
+      + $$(".nh-more .multi.narrowed").length + (f.baseline ? 1 : 0);   // dates, scan type and news type count when changed
     const b = $("#filters-badge");
     b.hidden = !n; b.textContent = n;
   }
@@ -515,13 +515,13 @@
     const jump = `<select class="pao-jump" aria-label="PAO"><option value="">All PAOs</option>${orderedPaos().filter((p) => byPao.get(p.id).length || p.id === state.selPao).map((p) => `<option value="${esc(p.id)}"${state.selPao === p.id ? " selected" : ""}>${esc(paoLabel(p))} (${byPao.get(p.id).length})</option>`).join("")}</select>`;
     const head = sel
       ? `<header class="feed-head">${jump}<h2>${esc(paoLabel(sel))}${sel.abbr && sel.abbr !== sel.name ? `<span class="pao-name">${esc(sel.name)}</span>` : ""}</h2>
-          <p class="muted small">${[sel.jurisdiction ? esc(sel.jurisdiction) : "", sel.website ? `<a href="${esc(sel.website)}" target="_blank" rel="noopener">${esc(sel.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""))}</a>` : "", sel.notes ? esc(sel.notes) : ""].filter(Boolean).join(" · ")}</p>
+          <p class="muted small">${[esc(dateLabel()), sel.jurisdiction ? esc(sel.jurisdiction) : "", sel.website ? `<a href="${esc(sel.website)}" target="_blank" rel="noopener">${esc(sel.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""))}</a>` : "", sel.notes ? esc(sel.notes) : ""].filter(Boolean).join(" · ")}</p>
           <div class="pao-tools">
             ${sel.id === "_unmatched_email" ? "" : `<a class="link small" target="_blank" rel="noopener" title="Check LinkedIn by hand" href="https://www.linkedin.com/search/results/content/?keywords=${encodeURIComponent(sel.name)}&sortBy=%22date_posted%22">LinkedIn</a>`}
             ${sel.facebook ? `<a class="link small" target="_blank" rel="noopener" title="Check their Facebook page by hand" href="${esc(sel.facebook)}">Facebook</a>` : ""}
             ${can("add_items") ? `<button class="link small" data-add="${esc(sel.id)}" type="button">+ Add item</button>` : ""}
           </div></header>`
-      : `<header class="feed-head">${jump}<h2>All PAOs</h2><p class="muted small">${tot.todo ? `<b>${tot.todo} to review</b> · ` : ""}${n} ${n === 1 ? "article" : "articles"} across ${withNews} of ${state.paos.length} PAOs</p></header>`;
+      : `<header class="feed-head all">${jump}<h2>All PAOs</h2><p class="muted small">${esc(dateLabel())} · ${tot.todo ? `<b>${tot.todo} to review</b> · ` : ""}${n} ${n === 1 ? "article" : "articles"} across ${withNews} of ${state.paos.length} PAOs</p></header>`;
     const bar = removedView
       ? `<div class="feed-bar"><p class="small">Showing removed articles. ${n && can("remove_items") ? `<button class="btn small danger" type="button" data-forever-all>Delete all ${n} for good</button>` : ""}</p>
           <button type="button" class="btn small" data-seg="hide_not">Back to articles</button></div>`
@@ -589,7 +589,7 @@
     const today = new Date();
     if (!state.cal.month) {   // left month = the month before the selection's end (or before today)
       const end = state.date.to ? fromKey(state.date.to) : today;
-      state.cal.month = new Date(end.getFullYear(), end.getMonth() - 1, 1);
+      state.cal.month = new Date(end.getFullYear(), end.getMonth(), 1);
     }
     // item counts per day, using every filter except the dates
     const f = filters(), counts = {};
@@ -630,8 +630,8 @@
       return `<div class="cal-month"><h3>${first.toLocaleDateString(undefined, { month: "long", year: "numeric" })}</h3>
         <div class="cal-grid">${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((w) => `<span class="cal-wd">${w}</span>`).join("")}${cells}</div></div>`;
     };
-    const left = state.cal.month, right = new Date(left.getFullYear(), left.getMonth() + 1, 1);
-    box.innerHTML = month(left) + month(right);
+    const right = state.cal.month;   // one month at a time keeps the panel small, especially on a phone
+    box.innerHTML = month(right);
     $(".cal-nav.next").disabled = right.getFullYear() * 12 + right.getMonth() >= today.getFullYear() * 12 + today.getMonth();
     $("#cal-hint").textContent = state.cal.pending
       ? "Now click the end date (or the same day again for just that day)."
@@ -961,10 +961,12 @@
       $(".src-list").innerHTML = navRows();
     });
     // the less-used filters sit behind one button
-    $("#filters-toggle").addEventListener("click", () => {
-      const open = $("#filters-more").hidden;
-      $("#filters-more").hidden = !open;
-      $("#filters-toggle").setAttribute("aria-expanded", String(open));
+    const setFilters = (open) => { $("#filters-more").hidden = !open; $("#filters-toggle").setAttribute("aria-expanded", String(open)); };
+    $("#filters-toggle").addEventListener("click", () => setFilters($("#filters-more").hidden));
+    $("#filters-done").addEventListener("click", () => { setFilters(false); $("#filters-toggle").focus(); });
+    document.addEventListener("click", (e) => { if (!$("#filters-more").hidden && !e.target.closest(".filters")) setFilters(false); });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !$("#filters-more").hidden && !document.querySelector(".multi[open]")) { setFilters(false); $("#filters-toggle").focus(); }
     });
     $("#export").addEventListener("click", exportCsv);
     $("#signout").addEventListener("click", async () => { await api.signOut(); if (DEMO) toast("Demo mode - nothing to sign out of"); });

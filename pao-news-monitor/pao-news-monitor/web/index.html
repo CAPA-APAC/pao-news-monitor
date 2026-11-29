@@ -318,7 +318,7 @@
       <div class="nh-top">
         <h2 class="nh-title">News</h2>
         <div class="nh-actions">
-          <button id="run-news" class="btn primary" type="button" hidden title="Check every PAO's website, Google News and the email inbox now (admins)">Update news</button>
+          <button id="run-news" class="btn primary" type="button" hidden title="Check every PAO's website, Google News and the email inbox now (admins)">Update</button>
           <details class="more" id="more-menu">
             <summary class="btn ghost icon-btn" aria-haspopup="menu" aria-label="More actions" title="More">
               <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/></svg>
@@ -338,6 +338,9 @@
         <input id="f-search" type="search" placeholder="Search" aria-label="Search titles, notes, categories">
         <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
       </label>
+        <button type="button" class="btn ghost filter-btn" id="filters-toggle" aria-expanded="false" aria-controls="filters-more" aria-label="Filters" title="Filters: dates, relevance, scan type, news type"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16l-6 7.5V19l-4-2v-4.5z"/></svg><span class="fb-text">Filters</span> <span class="badge" id="filters-badge" hidden></span></button>
+      </div>
+      <div class="nh-more" id="filters-more" hidden>
         <details class="multi" id="date-pick">
         <summary><span class="multi-label">Dates</span> <span class="multi-value" id="date-value">Last 30 days</span></summary>
         <div class="multi-panel cal-panel" role="dialog" aria-label="Choose dates">
@@ -357,9 +360,6 @@
           <p class="cal-hint" id="cal-hint">Click a start date, then an end date. The small number is how many items are dated that day.</p>
         </div>
       </details>
-        <button type="button" class="btn ghost" id="filters-toggle" aria-expanded="false" aria-controls="filters-more">Filters <span class="badge" id="filters-badge" hidden></span></button>
-      </div>
-      <div class="nh-more" id="filters-more" hidden>
         <label>Show
         <select id="f-status">
           <option value="hide_not" selected>All except no relevance</option>
@@ -403,6 +403,7 @@
           <div class="multi-tools"><button type="button" data-multi="all">All</button><button type="button" data-multi="none">None</button></div>
         </div>
       </details>
+        <button type="button" class="btn primary" id="filters-done">Done</button>
       </div>
     </div>
 

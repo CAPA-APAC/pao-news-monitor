@@ -39,7 +39,7 @@ Open it with **Brief** in the top bar. Team members can **Edit** it; an admin **
 
 **No GitHub? Run the jobs on a PC.** If GitHub is unavailable, the collect, brief and send jobs can run on an ordinary Windows PC instead, at the same times: see `local-runner/README.md` (setup.bat, run.bat).
 
-**Run from the site (one-time setup, admins).** The **Update news** button (News tab) and **Create brief** (Brief tab) start the GitHub jobs for you, and show whether they are running. The page itself can never hold a GitHub key, so a small server function does it after checking you are an admin:
+**Run from the site (one-time setup, admins).** The **Update** button (News tab) and **Create brief** (Brief tab) start the GitHub jobs for you, and show whether they are running. The page itself can never hold a GitHub key, so a small server function does it after checking you are an admin:
 1. On GitHub: **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**. Repository access: **only this repository**. Permissions → Repository → **Actions: Read and write** (nothing else). Copy the token.
 2. In a terminal: `supabase secrets set GH_DISPATCH_TOKEN=<the token> --project-ref <your ref>`
 3. Deploy the function: `supabase functions deploy run-workflow --project-ref <your ref>`

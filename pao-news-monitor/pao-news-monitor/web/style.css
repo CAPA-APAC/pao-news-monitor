@@ -779,18 +779,32 @@ span.std-node { cursor: default; }
 #app:has(.layout:not([hidden])) .page-main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 
 /* header: title + Update news + "...", then search / dates / Filters, then the less-used filters when asked for */
-.page-main:has(.layout:not([hidden])) .filters { position: static; flex: none; display: grid; gap: 10px; padding-top: 14px; padding-bottom: 12px; }
+.page-main:has(.layout:not([hidden])) .filters { position: relative; z-index: 30; flex: none; display: grid; gap: 10px; padding-top: 14px; padding-bottom: 12px; }
 .nh-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .nh-title { margin: 0; font-size: 24px; line-height: 1.2; font-weight: 650; letter-spacing: -.01em; }
 .nh-actions { display: flex; align-items: center; gap: 8px; }
 .nh-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.nh-more { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 2px; }
+.nh-tools { flex-wrap: nowrap; }
+/* one Filters button holds dates, relevance, scan type and news type; the panel drops down over the list */
+.nh-more { position: absolute; top: calc(100% - 6px); right: var(--gutter); width: min(440px, calc(100% - 2 * var(--gutter))); max-height: calc(100dvh - 240px); overflow: auto;
+  display: grid; gap: 10px; padding: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.18); }
 .nh-more[hidden] { display: none; }
+.nh-more > label { display: grid; gap: 4px; font-size: 13px; color: var(--ink-2); }
+.nh-more > label select { width: 100%; max-width: none !important; }
+.nh-more .multi { width: 100%; }
+.nh-more .multi > summary { width: 100%; justify-content: flex-start; }
+.nh-more .multi-panel, .nh-more .cal-panel { position: static; width: auto; max-width: none; min-width: 0; margin-top: 6px; padding: 8px 2px 2px; border: 0; box-shadow: none; background: none; }
+.nh-more .cal-months { grid-template-columns: 1fr; }
+.nh-more .cal-nav { top: 2px; }
+.nh-more .cal-day { min-height: 38px; }
+.nh-more .btn.primary { justify-self: end; }
+.filter-btn { flex: none; min-height: 36px; padding: 6px 12px; }
 .filters .search { flex: 1 1 280px; max-width: 520px; cursor: text; }
 .filters .search input, .filters .search input:not(:placeholder-shown), .filters .search:focus-within input {
   width: 100%; opacity: 1; padding: 7px 14px 7px 36px; min-height: 36px; border: 1px solid var(--control-line); border-radius: 10px; background: var(--panel); }
 .filters .search svg { position: absolute; left: 11px; margin: 0; color: var(--muted); }
 #filters-toggle[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
+.filter-btn svg { flex: none; }
 .badge { display: inline-block; min-width: 18px; padding: 0 6px; margin-left: 4px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: 12px; line-height: 18px; text-align: center; }
 .badge[hidden] { display: none; }
 
@@ -906,15 +920,77 @@ kbd { font: inherit; font-size: 12px; padding: 1px 6px; border: 1px solid var(--
 @media (max-width: 640px) {
   .page-main:has(.layout:not([hidden])) .filters { gap: 8px; padding-top: 8px; padding-bottom: 8px; }
   .nh-title { font-size: 20px; }
-  .filters .search { flex: 1 1 100%; max-width: none; }
-  .nh-tools > .multi, .nh-tools > .btn { flex: 1 1 calc(50% - 8px); min-width: 0; }
-  .nh-tools > .multi > summary { width: 100%; }
-  .nh-more > .multi, .nh-more > label { flex: 1 1 calc(50% - 8px); min-width: 0; }
-  .nh-more > label { display: flex; flex: 1 1 100%; }
-  .nh-more > label select { flex: 1; min-width: 0; max-width: none !important; }
-  .nh-more > .multi > summary { width: 100%; }
+  .filters .search { max-width: none; }
+  .filters .search { flex: 1 1 auto; }
+  .fb-text { display: none; }
+  .filter-btn { padding: 6px 10px; }
+  .nh-more { left: 8px; right: 8px; width: auto; max-height: calc(100dvh - 170px); padding: 12px; }
+  .nh-more .cal-day { min-height: 34px; }
   .tabs button { padding: 8px 8px; }
   .sort { display: none; }
   .art-row { gap: 8px; grid-template-columns: minmax(0, 1fr) auto 24px; }
   .rel-pick { font-size: 12.5px; padding-left: 9px; }
 }
+
+/* ================= Phone: everything a size smaller, so more fits and nothing shouts ================= */
+@media (max-width: 640px) {
+  body { font-size: 13.5px; }
+  .small { font-size: 12px; }
+  .brand-logo { height: 30px; }
+  .nav-tab { font-size: 14px; padding-top: 8px; padding-bottom: 8px; }
+  .btn { font-size: 13px; min-height: 34px; padding: 5px 11px; }
+  .btn.small { font-size: 12px; min-height: 28px; }
+  input, select, textarea { font-size: 13.5px; min-height: 34px; }
+  .multi summary { font-size: 13px; }
+  .nh-title { font-size: 18px; }
+  .filters .search input, .filters .search input:not(:placeholder-shown), .filters .search:focus-within input { min-height: 34px; font-size: 13.5px; }
+  .feed-head h2 { font-size: 16px; }
+  .feed-head .pao-name { font-size: 12.5px; }
+  .pao-jump { font-size: 13.5px; min-height: 36px; }
+  .tabs button { font-size: 13px; min-height: 36px; }
+  .grp-name { font-size: 14px; }
+  .grp-n { font-size: 12px; }
+  .art-main { min-height: 52px; padding: 9px 0; gap: 2px; }
+  .art-meta { font-size: 11.5px; }
+  .art-title { font-size: 14px; line-height: 1.35; }
+  .rel-pick { font-size: 12px; min-height: 26px; padding: 2px 22px 2px 9px; background-position: right 8px center; }
+  .art-snip { font-size: 14px; line-height: 1.5; }
+  .art-body { gap: 8px; }
+  .art-fields label { font-size: 12px; }
+  .art-body .ai-rel { font-size: 13px; }
+  .cal-presets button { font-size: 12px; padding: 3px 9px; }
+  .cal-num { font-size: 13px; } .cal-count { font-size: 10px; min-height: 11px; }
+  .cal-month h3 { font-size: 14px; }
+  .cal-wd { font-size: 11px; }
+  /* Projects Tracker */
+  .standards-view { padding: 12px 12px 32px; gap: 12px; }
+  .std-card h4 { font-size: 15px; }
+  .std-pao > summary h3 { font-size: 16px; }
+  .std-cal-head h3 { font-size: 17px; }
+  .std-cal { min-width: 520px; }
+  .std-wd { font-size: 10.5px; padding: 4px 4px; }
+  .std-week { min-height: 64px; }
+  .std-daynum { font-size: 11px; padding: 2px 4px; }
+  .std-ev { font-size: 10.5px; height: 17px; padding: 0 4px; margin: 1px 2px; gap: 3px; border-left-width: 3px; }
+  .std-ev.bar { height: 17px; }
+  .std-ev .std-icon { display: none; }
+  .std-more { font-size: 10.5px; padding: 0 4px; }
+  .std-stage { flex-basis: 92px; padding: 0 3px; }
+  .std-stage + .std-stage::before { top: 28px; height: 3px; }
+  .std-node { width: 40px; height: 40px; margin-top: 8px; }
+  .std-node svg { width: 19px; height: 19px; }
+  .std-check { width: 15px; height: 15px; font-size: 10px; }
+  .std-stage-label { font-size: 11.5px; }
+  .std-stage-date { font-size: 10.5px; }
+  .std-chip { font-size: 11.5px; padding: 2px 8px; gap: 4px; }
+  .std-up { font-size: 13px; }
+  .std-chips { gap: 5px; }
+  .std-card { padding: 12px; }
+  .art-fields label { flex: 1 1 calc(50% - 8px); min-width: 0; }
+  .art-fields input, .art-fields select { width: 100%; min-width: 0; }
+  .art-fields label.grow { flex-basis: 100%; }
+  .art-fields .cat { width: 100%; }
+  .feed-head.all h2 { display: none; }
+}
+/* iPhones zoom into any box with text under 16px, so keep those at 16px there */
+@supports (-webkit-touch-callout: none) { @media (max-width: 640px) { input, select, textarea, .pao-jump, .filters .search input { font-size: 16px; } } }
