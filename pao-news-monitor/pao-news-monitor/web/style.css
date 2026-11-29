@@ -768,7 +768,6 @@ span.std-node { cursor: default; }
   .nav-links::-webkit-scrollbar { display: none; }
   .nav-tab { flex: none; font-size: 15px; }
   .filters-end { margin-left: 0; width: 100%; justify-content: flex-end; }
-  .filters .search:focus-within input, .filters .search input:not(:placeholder-shown) { width: 160px; }
 }
 /* the page frame already provides the side space, so notices line up with the page title */
 .standards-view .error-box, .ask-view .error-box, .status-view .error-box, .brief-view .error-box, .admin-view .error-box { margin: 0; }
@@ -783,8 +782,6 @@ span.std-node { cursor: default; }
 .nh-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .nh-title { margin: 0; font-size: 24px; line-height: 1.2; font-weight: 650; letter-spacing: -.01em; }
 .nh-actions { display: flex; align-items: center; gap: 8px; }
-.nh-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.nh-tools { flex-wrap: nowrap; }
 /* one Filters button holds dates, relevance, scan type and news type; the panel drops down over the list */
 .nh-more { position: absolute; top: calc(100% - 6px); right: var(--gutter); width: min(440px, calc(100% - 2 * var(--gutter))); max-height: calc(100dvh - 240px); overflow: auto;
   display: grid; gap: 10px; padding: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.18); }
@@ -799,10 +796,15 @@ span.std-node { cursor: default; }
 .nh-more .cal-day { min-height: 38px; }
 .nh-more .btn.primary { justify-self: end; }
 .filter-btn { flex: none; min-height: 36px; padding: 6px 12px; }
-.filters .search { flex: 1 1 280px; max-width: 520px; cursor: text; }
-.filters .search input, .filters .search input:not(:placeholder-shown), .filters .search:focus-within input {
-  width: 100%; opacity: 1; padding: 7px 14px 7px 36px; min-height: 36px; border: 1px solid var(--control-line); border-radius: 10px; background: var(--panel); }
-.filters .search svg { position: absolute; left: 11px; margin: 0; color: var(--muted); }
+.nh-actions { flex-wrap: wrap; justify-content: flex-end; }
+/* search stays a magnifier that opens into a box, drawn like the Filters button beside it */
+.nh-actions .search { min-height: 36px; padding: 0 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.nh-actions .search:focus-within, .nh-actions .search:has(input:not(:placeholder-shown)) { border-color: var(--ink); }
+.nh-actions .search input, .nh-actions .search:focus-within input, .nh-actions .search input:not(:placeholder-shown) { border-color: transparent; border-radius: 0; background: none; min-height: 0; }
+.nh-actions .search:focus-within input, .nh-actions .search input:not(:placeholder-shown) { width: 200px; padding: 6px 4px 6px 8px; }
+.nh-actions .search svg { margin: 0; }
+.nh-actions .search input:focus { outline: none; }   /* the box around it shows the focus */
+.nh-actions .search input::-webkit-search-cancel-button { margin-left: 4px; }
 #filters-toggle[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
 .filter-btn svg { flex: none; }
 .badge { display: inline-block; min-width: 18px; padding: 0 6px; margin-left: 4px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: 12px; line-height: 18px; text-align: center; }
@@ -920,8 +922,13 @@ kbd { font: inherit; font-size: 12px; padding: 1px 6px; border: 1px solid var(--
 @media (max-width: 640px) {
   .page-main:has(.layout:not([hidden])) .filters { gap: 8px; padding-top: 8px; padding-bottom: 8px; }
   .nh-title { font-size: 20px; }
-  .filters .search { max-width: none; }
-  .filters .search { flex: 1 1 auto; }
+  .nh-actions .search:focus-within input, .nh-actions .search input:not(:placeholder-shown) { width: 120px; }
+  /* while searching, the row is just the search box and the Filters button */
+  .nh-top:has(.search:focus-within, .search input:not(:placeholder-shown)) .nh-title { display: none; }
+  .nh-actions:has(.search:focus-within, .search input:not(:placeholder-shown)) { flex: 1; flex-wrap: nowrap; }
+  .nh-actions:has(.search:focus-within, .search input:not(:placeholder-shown)) > :is(#run-news, #more-menu) { display: none; }
+  .nh-actions:has(.search:focus-within, .search input:not(:placeholder-shown)) .search { flex: 1; }
+  .nh-actions:has(.search:focus-within, .search input:not(:placeholder-shown)) .search input { flex: 1; width: auto; min-width: 0; }
   .fb-text { display: none; }
   .filter-btn { padding: 6px 10px; }
   .nh-more { left: 8px; right: 8px; width: auto; max-height: calc(100dvh - 170px); padding: 12px; }
@@ -943,7 +950,6 @@ kbd { font: inherit; font-size: 12px; padding: 1px 6px; border: 1px solid var(--
   input, select, textarea { font-size: 13.5px; min-height: 34px; }
   .multi summary { font-size: 13px; }
   .nh-title { font-size: 18px; }
-  .filters .search input, .filters .search input:not(:placeholder-shown), .filters .search:focus-within input { min-height: 34px; font-size: 13.5px; }
   .feed-head h2 { font-size: 16px; }
   .feed-head .pao-name { font-size: 12.5px; }
   .pao-jump { font-size: 13.5px; min-height: 36px; }
@@ -993,4 +999,4 @@ kbd { font: inherit; font-size: 12px; padding: 1px 6px; border: 1px solid var(--
   .feed-head.all h2 { display: none; }
 }
 /* iPhones zoom into any box with text under 16px, so keep those at 16px there */
-@supports (-webkit-touch-callout: none) { @media (max-width: 640px) { input, select, textarea, .pao-jump, .filters .search input { font-size: 16px; } } }
+@supports (-webkit-touch-callout: none) { @media (max-width: 640px) { input, select, textarea, .pao-jump, .nh-actions .search input { font-size: 16px; } } }
