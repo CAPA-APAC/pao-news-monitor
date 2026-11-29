@@ -2,6 +2,14 @@
 
 Plain-language log of what changed and why, for anyone who isn't reading the code. One entry per fix or feature, newest first. See the User Guide for how to use each thing; see `_bmad-output/.../addendum.md` for technical detail.
 
+## 2026-11-30 — Translate-all button, clickable headlines, crimson buttons and a new Ask AI
+- **Translate everything.** A new translate button (文/A) at the top of the News tab shows every headline in English; click it again to go back to the originals. It only translates headlines that aren't already English, remembers what it translated, and a single headline can still be flipped back with "Show original" in its open row.
+- **Headlines are links again.** Click a headline to open the original article in a new tab. Click the small line above it (or the arrow, or empty space in the row) to open the row's details.
+- **Buttons are CAPA crimson (#d1204e).** Update, Done, Save and the other filled buttons, the selected date/standard chips and the "to review" counts are now crimson instead of green. Links and focus outlines stay teal.
+- **Ask AI redesigned.** It opens with a centred "What would you like to explore?" and one input bar. The PAO picker (searchable, "Whole region" by default) and the send arrow sit inside the bar; Enter sends, Shift+Enter starts a new line. Three suggested questions fill the box and change with the PAO you pick. Once you ask, the bar glides to the bottom, the answer reads like a page (no big box) with its sources as clickable chips, and follow-ups keep the context. Changing PAO mid-chat keeps the chat on screen and starts a new thread about the new PAO.
+- **New question / Save the chat.** "New question" asks before clearing a chat you haven't saved. "Save the chat" replaces Download and saves your questions, the answers and their sources as a text file. Both are greyed out until there is something to clear or save.
+- Motion is short and quiet (buttons press in slightly, the PAO list grows out of its button, the answer fades up) and switches off if your device is set to reduce motion.
+
 ## 2026-11-27 — News tab simplified: PAOs on the left, tidy article rows on the right
 - **Two panes, not three.** The PAO list sits on the left (with a "Find a PAO" box and a plain count beside each name); the articles sit on the right, grouped under each PAO's name. Click a PAO to see only its articles; click a group's name to fold it.
 - **Compact rows.** Each article is one row: where it came from and when, the headline, and a small relevance dropdown (To review, High, Medium, Low, No relevance). Click a row to open it: the summary, category, type, notes, Open source, Translate, Edit title, Move and Remove are all in there. One row is open at a time; Done closes it.
