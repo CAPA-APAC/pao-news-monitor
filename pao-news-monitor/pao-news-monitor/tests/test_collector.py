@@ -373,7 +373,8 @@ def test_google_news_gives_up_early_when_google_keeps_refusing(monkeypatch):
     monkeypatch.setattr(news_search, "fetch", refuse)
     results = [news_search.collect_google(pao(id=f"p{i}", search_terms='"X" news')) for i in range(10)]
     assert all(not r.ok for r in results)
-    assert len(seen) == 4 * 3 and news_search.GATE.tripped   # 4 searches x 3 tries, then it stops asking
+    google = [u for u in seen if "news.google.com" in u]
+    assert len(google) == 4 * 3 and news_search.GATE.tripped   # 4 searches x 3 tries, then it stops asking
     assert "refusing" in results[-1].message
     # a healthy search spaces requests apart
     gate = news_search.GoogleGate(gap=1.5, sleep=lambda s: waits.append(s))
@@ -381,3 +382,54 @@ def test_google_news_gives_up_early_when_google_keeps_refusing(monkeypatch):
     for _ in range(3):
         gate.wait()
     assert len(waits) == 2 and all(w >= 1.4 for w in waits)
+
+
+BING_RSS = """<?xml version="1.0" encoding="utf-8" ?>
+<rss version="2.0" xmlns:News="https://www.bing.com/news/search?q=x&amp;format=rss"><channel><title>x</title>
+<item><title>ICAI announces new president</title>
+<link>http://www.bing.com/news/apiclick.aspx?ref=FexRss&amp;aid=&amp;tid=ABC&amp;url=https%3a%2f%2fwww.thehindu.com%2fbusiness%2ficai-president%2farticle1.ece&amp;c=1&amp;mkt=en-in</link>
+<description>The Institute named...</description><pubDate>{recent}</pubDate><News:Source>The Hindu</News:Source></item>
+<item><title>Very old story</title>
+<link>http://www.bing.com/news/apiclick.aspx?url=https%3a%2f%2fexample.com%2fold&amp;c=1</link><pubDate>Mon, 01 Jan 2024 10:00:00 GMT</pubDate><News:Source>Example</News:Source></item>
+<item><title>No outlet named</title>
+<link>https://www.business-standard.com/x/y</link><pubDate>{recent}</pubDate></item>
+</channel></rss>"""
+
+
+def bing_page():
+    from email.utils import format_datetime
+    from datetime import datetime, timedelta, timezone
+    return BING_RSS.replace("{recent}", format_datetime(datetime.now(timezone.utc) - timedelta(days=2)))
+
+
+def test_bing_url_and_feed():
+    url = news_search.bing_news_url('"ICAI" president', "en-IN")
+    assert url.startswith("https://www.bing.com/news/search?q=%22ICAI%22%20president&format=rss&cc=IN&setlang=en")
+    assert "setlang=zh-HK" in news_search.bing_news_url("香港會計師公會", "zh-HK")
+    items = news_search.parse_bing_feed(bing_page(), pao(), '"ICAI" president', "en")
+    assert [i.title for i in items] == ["ICAI announces new president", "No outlet named"]   # the 2024 story is too old
+    first = items[0]
+    assert first.url == "https://www.thehindu.com/business/icai-president/article1.ece"      # Bing's redirect is unwrapped
+    assert first.source == "google_news" and first.source_name == "The Hindu" and first.snippet == 'Search: "ICAI" president'
+    assert items[1].source_name == "business-standard.com"
+
+
+def test_google_refused_falls_back_to_bing(monkeypatch):
+    seen = []
+    def fetcher(url, **kw):
+        seen.append(url)
+        if "news.google.com" in url:
+            return type("R", (), {"status": 503, "content": b"", "url": url})()
+        return fake_fetch({"https://www.bing.com/news/search": bing_page()})(url, **kw)
+    monkeypatch.setattr(news_search, "fetch", fetcher)
+    res = news_search.collect_google(pao(search_terms='"ICAI" president|"Institute of Chartered Accountants of India"'))
+    assert res.ok and len(res.items) == 2                 # same two stories from both searches, de-duplicated
+    assert "Bing News used for 2" in res.message and "failed" not in res.message
+
+
+def test_both_refusing_is_still_an_error(monkeypatch):
+    def refuse(url, **kw):
+        return type("R", (), {"status": 503, "content": b"", "url": url})()
+    monkeypatch.setattr(news_search, "fetch", refuse)
+    res = news_search.collect_google(pao(search_terms='"X" news'))
+    assert not res.ok and "Bing News failed too" in res.message
