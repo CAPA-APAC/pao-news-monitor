@@ -195,28 +195,55 @@
     </section>
 
     <section id="ask-view" class="ask-view" hidden>
-      <div class="admin-head">
+      <div class="admin-head ask-head">
         <h2>Ask AI</h2>
         <button class="btn" id="ask-back" type="button" hidden>← Back to news</button><!-- not shown: the News tab presses it -->
+        <div class="ask-actions" hidden>
+          <button class="btn ghost ask-act" id="ai-new" type="button" disabled title="Start a new question"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span>New question</span></button>
+          <button class="btn ghost ask-act" id="ai-download" type="button" disabled title="Save this chat: your questions, the answers and their sources"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg><span>Save the chat</span></button>
+        </div>
       </div>
-      <p class="muted small">Ask about one PAO, or pick <b>Whole region</b> to compare across all of them. Answers are grounded only in what the monitor has collected.</p>
       <div id="ai-demo" class="error-box" hidden>Ask AI needs a live database - it isn't available in demo mode.</div>
       <div id="ai-no-perm" class="error-box" hidden>Your role doesn't include Ask AI. Ask an admin to tick it on the Admin tab.</div>
-      <div id="ai-main" class="ask-ai-body" hidden>
-        <div class="ask-ai-setup">
-          <label>Ask about
-            <select id="ai-pao"></select>
-          </label>
-          <button class="btn ghost" id="ai-new" type="button" disabled>New question</button>
-          <button class="btn ghost" id="ai-download" type="button" disabled>Download</button>
+      <div id="ai-main" class="ai-main" data-state="empty" hidden>
+        <div id="ai-intro" class="ai-intro">
+          <h3>What would you like to explore?</h3>
+          <p>Explore insights from across the accountancy profession.</p>
         </div>
-        <div id="ai-thread" class="ask-ai-thread" aria-live="polite"></div>
-        <form id="ai-form" class="ask-ai-form">
-          <textarea id="ai-question" placeholder="e.g. What are possible routes of collaboration with this PAO?" rows="2" required></textarea>
-          <button class="btn primary" type="submit" id="ai-ask">Ask</button>
-        </form>
-        <p id="ai-note" class="muted small"></p>
+        <div id="ai-thread" class="ai-thread" aria-live="polite" hidden></div>
+        <div class="ai-dock">
+          <form id="ai-form" class="ai-bar">
+            <textarea id="ai-question" rows="1" placeholder="Ask anything about the accountancy profession" aria-label="Your question"></textarea>
+            <div class="ai-bar-row">
+              <div class="ai-pao" id="ai-pao-wrap">
+                <button type="button" id="ai-pao-btn" class="ai-pao-btn" aria-haspopup="listbox" aria-expanded="false" aria-controls="ai-pao-pop" aria-label="Ask about which PAO">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.9 5.6 3.9 9S14.6 18.4 12 21c-2.600-2.600-3.900-5.600-3.900-9S9.400 5.600 12 3z"/></svg>
+                  <span id="ai-pao-label">Whole region</span>
+                  <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ai-pao-chev"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+                <div id="ai-pao-pop" class="ai-pop" role="dialog" aria-label="Choose a PAO">
+                  <input id="ai-pao-search" type="search" placeholder="Search PAOs" aria-label="Search PAOs" autocomplete="off">
+                  <div id="ai-pao-list" class="ai-pao-list" role="listbox" aria-label="PAOs"></div>
+                </div>
+              </div>
+              <button type="submit" id="ai-ask" class="ai-send" aria-label="Ask" title="Ask (Enter)" disabled><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button>
+            </div>
+          </form>
+          <div id="ai-suggest" class="ai-suggest"></div>
+          <p id="ai-note" class="ai-foot"></p>
+        </div>
       </div>
+      <dialog id="ai-confirm" class="ai-confirm" aria-labelledby="ai-confirm-title">
+        <form method="dialog">
+          <h3 id="ai-confirm-title">Start a new question?</h3>
+          <p class="muted">This chat hasn't been saved. Starting again clears it from the screen.</p>
+          <div class="ai-confirm-actions">
+            <button class="btn ghost" value="cancel">Keep chatting</button>
+            <button class="btn ghost" id="ai-confirm-save" value="cancel" type="submit">Save the chat first</button>
+            <button class="btn primary" value="new">Clear and start</button>
+          </div>
+        </form>
+      </dialog>
     </section>
 
     <section id="admin-view" class="admin-view" hidden>
@@ -323,6 +350,7 @@
         <input id="f-search" type="search" placeholder="Search" aria-label="Search titles, notes, categories">
         <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
       </label>
+          <button type="button" class="btn ghost icon-btn translate-btn" id="translate-all" aria-pressed="false" aria-label="Translate all headlines to English" title="Translate all headlines to English"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M12.87 15.07l-2.54-2.51.03-.03c1.74-1.94 2.98-4.17 3.71-6.53H17V4h-7V2H8v2H1v1.99h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"/></svg></button>
           <button type="button" class="btn ghost filter-btn" id="filters-toggle" aria-expanded="false" aria-controls="filters-more" aria-label="Filters" title="Filters: dates, relevance, scan type, news type"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16l-6 7.5V19l-4-2v-4.5z"/></svg><span class="fb-text">Filters</span> <span class="badge" id="filters-badge" hidden></span></button>
           <button id="run-news" class="btn primary" type="button" hidden title="Check every PAO's website, Google News and the email inbox now (admins)">Update</button>
           <details class="more" id="more-menu">

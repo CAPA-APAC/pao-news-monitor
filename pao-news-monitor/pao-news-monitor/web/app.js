@@ -283,6 +283,10 @@
   const TR_KEY = "pao-news-translations";
   const translations = (() => { try { return JSON.parse(localStorage.getItem(TR_KEY) || "{}"); } catch { return {}; } })();
   const showingEnglish = new Set();
+  const showingOriginal = new Set();   // with "translate all" on, the headlines the reader flipped back
+  const trFailed = new Set();
+  let trBusy = false;
+  const showsEnglish = (it) => !!translations[it.id] && (state.translateAll ? !showingOriginal.has(it.id) : showingEnglish.has(it.id));
   async function translateTitle(it) {
     if (translations[it.id]) return translations[it.id];
     const url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=en&dt=t&q=" + encodeURIComponent(it.title);
@@ -299,7 +303,8 @@
     } catch { /* private mode / storage full: keep in memory only */ }
     return text;
   }
-  const shownTitle = (it) => (showingEnglish.has(it.id) && translations[it.id]) || it.title;
+  const shownTitle = (it) => (showsEnglish(it) && translations[it.id]) || it.title;
+  state.translateAll = false;
   let editingTitle = null;   // id of the item whose title is being corrected
   const textTranslateUrl = (it) =>
     `https://translate.google.com/?sl=auto&tl=en&op=translate&text=${encodeURIComponent((it.title + "\n\n" + realSnippet(it)).trim().slice(0, 4000))}`;
@@ -381,6 +386,35 @@
     updateMultiLabels();
     renderCalendar();
     updateFilterBadge(f);
+    syncTranslateBtn();
+    if (state.translateAll) translateAllRun();
+  }
+
+  // ---- "translate all": every headline in the list shown in English ----
+  function syncTranslateBtn() {
+    const b = $("#translate-all");
+    if (!b) return;
+    b.setAttribute("aria-pressed", state.translateAll ? "true" : "false");
+    b.classList.toggle("on", !!state.translateAll);
+    b.classList.toggle("busy", trBusy);
+    b.title = state.translateAll ? "Showing headlines in English - click to show the originals" : "Translate all headlines to English";
+  }
+  async function translateAllRun() {
+    if (trBusy || !state.translateAll) return;
+    const todo = (navCtx?.pool || []).filter((it) => nonEnglish(it) && !translations[it.id] && !trFailed.has(it.id)).slice(0, 250);
+    if (!todo.length) return;
+    trBusy = true; syncTranslateBtn();
+    let fails = 0, at = 0;
+    const worker = async () => {
+      while (at < todo.length && state.translateAll && fails < 3) {
+        const it = todo[at++];
+        try { await translateTitle(it); } catch { fails++; trFailed.add(it.id); }
+      }
+    };
+    await Promise.all(Array.from({ length: 4 }, worker));
+    trBusy = false;
+    if (fails >= 3) { state.translateAll = false; toast("Couldn't reach Google Translate from here, so headlines stay as published", true); }
+    render();
   }
 
   // the "Filters" button says how many of the hidden filters are narrowing the list
@@ -430,8 +464,9 @@
       <option value="">${it.relevance ? "To review" : first}</option>${Object.entries(REL_PILL).map(([v, t]) => `<option value="${v}"${it.relevance === v ? " selected" : ""}>${t}</option>`).join("")}</select>`;
     return `<li class="art${open ? " open" : ""}${it.relevance ? "" : " unrev"}" data-id="${esc(it.id)}">
       <div class="art-row">
-        <button type="button" class="art-main" data-pick="${esc(it.id)}" data-fk="pick:${esc(it.id)}" aria-expanded="${open}">
-          <span class="art-meta">${meta}</span><span class="art-title">${esc(shownTitle(it))}</span></button>
+        <div class="art-main" data-pick="${esc(it.id)}">
+          <button type="button" class="art-meta" data-pick="${esc(it.id)}" data-fk="pick:${esc(it.id)}" aria-expanded="${open}">${meta}</button>
+          ${it.url ? `<a class="art-title" href="${esc(it.url)}" target="_blank" rel="noopener" title="Open the original article">${esc(shownTitle(it))}</a>` : `<span class="art-title">${esc(shownTitle(it))}</span>`}</div>
         ${pill}
         <button type="button" class="art-chev" data-pick="${esc(it.id)}" tabindex="-1" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>${open ? artBody(it, ro) : ""}</li>`;
@@ -452,7 +487,7 @@
             <button class="btn ghost small" type="button" data-title-cancel>Cancel</button></div>` : ""}
       <p class="art-facts muted small">${[SOURCE_LABEL[it.source] || it.source, it.is_baseline ? "first scan, may be old" : ""].filter(Boolean).map(esc).join(" · ")} ${themes}</p>
       ${it.original_title && it.original_title !== it.title ? `<p class="muted small" title="The title as it was first collected">Title corrected · was: ${esc(it.original_title)}</p>` : ""}
-      ${it.ai_summary && nonEnglish(it) && !showingEnglish.has(it.id) ? `<p class="muted small ai-sum" title="One-line summary written by AI for the brief">In English: ${esc(it.ai_summary)}</p>` : ""}
+      ${it.ai_summary && nonEnglish(it) && !showsEnglish(it) ? `<p class="muted small ai-sum" title="One-line summary written by AI for the brief">In English: ${esc(it.ai_summary)}</p>` : ""}
       ${realSnippet(it) ? `<p class="art-snip">${esc(it.snippet)}</p>` : ""}
       ${it.source === "page_watch" && it.snippet ? `<p class="snippet diff">${esc(it.snippet)}</p><p class="muted small">Check the page before updating your records - a layout change can look like a new name.</p>` : ""}
       ${it.snippet && it.snippet.startsWith("Search: ") ? `<p class="muted small">Found by ${esc(it.snippet.toLowerCase())}</p>` : ""}
@@ -466,7 +501,7 @@
       </div>
       <div class="art-actions">
         ${it.url ? `<a class="link small" href="${esc(it.url)}" target="_blank" rel="noopener" title="Open the original (O)">Open source</a>` : ""}
-        ${nonEnglish(it) ? `<button class="link small" type="button" data-translate="${esc(it.id)}" title="Show the headline in English (Google Translate)">${showingEnglish.has(it.id) ? "Show original" : "Translate"}</button>` : ""}
+        ${nonEnglish(it) ? `<button class="link small" type="button" data-translate="${esc(it.id)}" title="Show the headline in English (Google Translate)">${showsEnglish(it) ? "Show original" : "Translate"}</button>` : ""}
         ${nonEnglish(it) && canTranslatePage(it) ? `<a class="link small" href="${esc(pageTranslateUrl(it.url))}" target="_blank" rel="noopener" title="Open the whole page translated">Translate page</a>` : ""}
         ${can("tag_items") && editingTitle !== it.id ? `<button class="link small" type="button" data-title-edit="${esc(it.id)}" title="Correct a wrong or unclear title">Edit title</button>` : ""}
         ${can("tag_items") ? `<button class="link small" type="button" data-move="${esc(it.id)}" title="File this item under a different PAO">Move</button>` : ""}
@@ -537,7 +572,7 @@
   }
 
   // the next article still to review after `id` (wrapping round), among the rows you can see
-  const visibleIds = () => $$("#main .art-main[data-pick]").filter((el) => el.offsetParent !== null).map((el) => el.dataset.pick);
+  const visibleIds = () => $$("#main .art-meta[data-pick]").filter((el) => el.offsetParent !== null).map((el) => el.dataset.pick);
   function nextUnreviewed(id) {
     const ids = visibleIds(), at = ids.indexOf(id);
     const order = [...ids.slice(at + 1), ...ids.slice(0, Math.max(at, 0))];
@@ -547,7 +582,7 @@
   function pick(id, { focus = false, toggle = false } = {}) {
     state.selItem = toggle && state.selItem === id ? "" : id;
     render();
-    if (focus || toggle) $(`#main .art-main[data-pick="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
+    if (focus || toggle) $(`#main .art-meta[data-pick="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
   }
   // rate an article; with `advance`, the first rating opens the next article still to review (keyboard and "Accept")
   function rate(id, value, { advance = false } = {}) {
@@ -854,7 +889,7 @@
       // mirror the database: keep the first title, drop the AI summary written from the old one
       if (!it.original_title) it.original_title = oldTitle;
       it.ai_summary = null; it.ai_themes = null;
-      delete translations[id]; showingEnglish.delete(id);
+      delete translations[id]; showingEnglish.delete(id); showingOriginal.delete(id);
       render(); toast("Title saved");
     }
   }
@@ -963,6 +998,11 @@
     // the less-used filters sit behind one button
     const setFilters = (open) => { $("#filters-more").hidden = !open; $("#filters-toggle").setAttribute("aria-expanded", String(open)); };
     $("#filters-toggle").addEventListener("click", () => setFilters($("#filters-more").hidden));
+    $("#translate-all").addEventListener("click", () => {
+      state.translateAll = !state.translateAll;
+      if (!state.translateAll) showingOriginal.clear();
+      render();
+    });
     $("#filters-done").addEventListener("click", () => { setFilters(false); $("#filters-toggle").focus(); });
     document.addEventListener("click", (e) => { if (!$("#filters-more").hidden && !e.target.closest(".filters")) setFilters(false); });
     document.addEventListener("keydown", (e) => {
@@ -977,6 +1017,7 @@
       const src = e.target.closest("[data-src]");
       if (src) { state.selPao = src.dataset.src; state.selItem = ""; return render(); }
       if (e.target.closest("[data-src-empty]")) { state.showEmpty = !state.showEmpty; return render(); }
+      if (e.target.closest("a.art-title")) return;   // the headline is a real link to the original
       const row = e.target.closest("[data-pick]");
       if (row) return pick(row.dataset.pick, { toggle: true });
       const seg = e.target.closest("[data-seg]");
@@ -1046,11 +1087,11 @@
       const tr = e.target.closest("[data-translate]");
       if (tr) {
         const it = state.items.find((i) => i.id === tr.dataset.translate);
-        if (showingEnglish.has(it.id)) { showingEnglish.delete(it.id); return render(); }
+        if (showsEnglish(it)) { showingEnglish.delete(it.id); if (state.translateAll) showingOriginal.add(it.id); return render(); }
         tr.textContent = "Translating…"; tr.disabled = true;
         try {
           await translateTitle(it);
-          showingEnglish.add(it.id);
+          showingEnglish.add(it.id); showingOriginal.delete(it.id);
           render();
         } catch (err) {
           // Google refused (rare): fall back to opening Google Translate in a new tab
