@@ -10,6 +10,12 @@ Plain-language log of what changed and why, for anyone who isn't reading the cod
 - **New question / Save the chat.** "New question" asks before clearing a chat you haven't saved. "Save the chat" replaces Download and saves your questions, the answers and their sources as a text file. Both are greyed out until there is something to clear or save.
 - Motion is short and quiet (buttons press in slightly, the PAO list grows out of its button, the answer fades up) and switches off if your device is set to reduce motion.
 
+## 2026-11-30 — Google News blocked: Bing News now backs it up
+- **What went wrong.** Google News refuses searches that come from GitHub's servers (error 503), so on the last run every PAO's Google News search failed and the News tab got nothing from other outlets.
+- **The fix.** When Google refuses a search, the collector now asks **Bing News** for the same search (same words, same country and language) and uses those results instead. They appear as normal "Google News" items, with the outlet's name and the real article link. The Status tab says "Google refused, Bing News used for N" when this happens, and only shows an error if both refuse.
+- Nothing to set up: no key, no new secret. Google is still tried first, so when it works again nothing changes.
+- If both are blocked at once, running the collector from a CAPA PC (local-runner) still works, because home and office connections aren't blocked.
+
 ## 2026-11-27 — News tab simplified: PAOs on the left, tidy article rows on the right
 - **Two panes, not three.** The PAO list sits on the left (with a "Find a PAO" box and a plain count beside each name); the articles sit on the right, grouped under each PAO's name. Click a PAO to see only its articles; click a group's name to fold it.
 - **Compact rows.** Each article is one row: where it came from and when, the headline, and a small relevance dropdown (To review, High, Medium, Low, No relevance). Click a row to open it: the summary, category, type, notes, Open source, Translate, Edit title, Move and Remove are all in there. One row is open at a time; Done closes it.

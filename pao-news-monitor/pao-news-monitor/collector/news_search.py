@@ -1,6 +1,8 @@
 """Sources 2 and 3: news coverage *about* each PAO from other outlets.
 
-Google News: free, no key, covers local and non-English press. One search per
+Google News: free, no key, covers local and non-English press. When Google refuses (it often
+refuses GitHub's servers with error 503), the same search is asked of Bing News instead, so a
+Google block no longer empties the whole News tab. One search per
 term in the search_terms column of paos.csv. Terms are separated by "|".
 A term can start with a locale to search another country's edition, e.g.
     zh-HK>香港會計師公會
@@ -14,11 +16,11 @@ import random
 import threading
 import time
 from datetime import datetime, timedelta, timezone
-from urllib.parse import quote
+from urllib.parse import parse_qs, quote, urlsplit
 
 import feedparser
 
-from .common import Item, SourceResult, clean, fetch, iso, log, make_id, now_utc, session
+from .common import Item, SourceResult, base_domain, clean, fetch, iso, log, make_id, normalize_url, now_utc, session
 
 LOOKBACK_DAYS = 30
 
@@ -65,6 +67,7 @@ class GoogleGate:
 
 
 GATE = GoogleGate()
+BING = GoogleGate(gap=1.0, backoff=(10,), give_up_after=3)   # the backup is asked more gently still
 
 
 def parse_term(term, default_locale):
@@ -114,35 +117,90 @@ def parse_google_feed(content, pao, term, language=""):
     return out
 
 
+def bing_news_url(term, locale):
+    lang, _, cc = (locale or "en-US").partition("-")
+    lang = lang.lower() or "en"
+    setlang = f"zh-{cc.upper() or 'CN'}" if lang == "zh" else lang
+    # sortbydate asks for the newest first, so the 10-20 results returned are the recent ones
+    return (f"https://www.bing.com/news/search?q={quote(term)}&format=rss&cc={(cc or 'US').upper()}"
+            f"&setlang={setlang}&qft=sortbydate%3d%221%22")
+
+
+def parse_bing_feed(content, pao, term, language=""):
+    """Bing's links go through bing.com/news/apiclick.aspx?...&url=<the real article>; keep the real one."""
+    feed = feedparser.parse(content)
+    cutoff = now_utc() - timedelta(days=LOOKBACK_DAYS)
+    out = []
+    for e in feed.entries:
+        title = clean(e.get("title"))
+        link = e.get("link", "")
+        real = parse_qs(urlsplit(link).query).get("url")
+        if real:
+            link = real[0]
+        if not title or not link.startswith("http"):
+            continue
+        published = datetime(*e.published_parsed[:6], tzinfo=timezone.utc) if e.get("published_parsed") else None
+        if published and published < cutoff:
+            continue
+        src = clean(e.get("news_source") or "") or base_domain(link)
+        if src and title.endswith(" - " + src):
+            title = title[: -len(src) - 3]
+        out.append(Item(
+            id=make_id(pao.id, "google_news", normalize_url(link)), pao_id=pao.id, source="google_news",
+            title=title, url=link, published_at=iso(published), source_name=src,
+            snippet=f'Search: {term}', language=language))
+    return out
+
+
+def bing_fallback(pao, term, locale):
+    """The same search on Bing News. Returns a list (maybe empty), or None if Bing refused too."""
+    try:
+        r = BING.get(bing_news_url(term, locale))
+        if r is None or r.status >= 400:
+            return None
+        return parse_bing_feed(r.content, pao, term, (locale or "en").split("-")[0].lower())
+    except Exception as e:  # noqa: BLE001
+        log.info("bing news %s: %s", pao.id, e)
+        return None
+
+
 def collect_google(pao):
     res = SourceResult(pao.id, "google_news")
     terms = pao.split(pao.search_terms)
     if not terms:
         res.skipped, res.message = True, "No search terms set"
         return res
-    errors = []
+    errors, via_bing = [], 0
     for raw in terms:
         locale, term = parse_term(raw, pao.news_locale)
+        found, why = None, ""
         try:
             r = GATE.get(google_news_url(term, locale))
             if r is None:
-                errors.append(f"{term}: skipped, Google News has been refusing requests")
-                continue
-            if r.status >= 400:
-                errors.append(f"{term}: error {r.status}")
-                continue
-            res.items += parse_google_feed(r.content, pao, term, (locale or "en").split("-")[0].lower())
+                why = "skipped, Google News has been refusing requests"
+            elif r.status >= 400:
+                why = f"error {r.status}"
+            else:
+                found = parse_google_feed(r.content, pao, term, (locale or "en").split("-")[0].lower())
         except Exception as e:  # noqa: BLE001
-            errors.append(f"{term}: {type(e).__name__}")
+            why = type(e).__name__
+        if found is None:   # Google said no: ask Bing News the same thing
+            found = bing_fallback(pao, term, locale)
+            if found is None:
+                errors.append(f"{term}: {why}, and Bing News failed too")
+                continue
+            via_bing += 1
+        res.items += found
     uniq = {}
     for it in res.items:
         uniq.setdefault(it.id, it)
     res.items = list(uniq.values())
     if errors and len(errors) == len(terms):
         res.ok = False
-    res.message = f"{len(terms)} search(es)" + (f"; failed: {'; '.join(errors)}" if errors else "")
+    res.message = (f"{len(terms)} search(es)" + (f"; Google refused, Bing News used for {via_bing}" if via_bing else "")
+                   + (f"; failed: {'; '.join(errors)}" if errors else ""))
     if GATE.tripped and errors:
-        res.message += " | Google is refusing searches from GitHub right now; run Update news again in an hour"
+        res.message += " | Google and Bing are refusing searches from GitHub right now; run Update again in an hour"
     return res
 
 
