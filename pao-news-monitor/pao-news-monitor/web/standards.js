@@ -1,4 +1,4 @@
-/* Projects Tracker (the Standards tab) - what the standard setters (IAASB, IESBA, IASB, ISSB, IPSASB ...) are working on, and when.
+/* Projects (the Standards tab) - what the standard setters (IAASB, IESBA, IASB, ISSB, IPSASB ...) are working on, and when.
  *
  * Two views of the same data (supabase/update-23.sql: std_projects = a standard, std_events = its dates):
  *   Calendar      a month grid. A period (exposure draft + call for comments) is a bar; a meeting, an issue date or an
@@ -41,7 +41,7 @@
 
   // ---------- data ----------
   const missing = (e) => /does not exist|schema cache|relation|42P01|PGRST20/i.test(`${e?.code || ""} ${e?.message || ""}`);
-  const NEEDS_UPDATE = "The Projects Tracker needs a quick database update (supabase/update-23.sql) - ask your admin.";
+  const NEEDS_UPDATE = "The Projects tab needs a quick database update (supabase/update-23.sql) - ask your admin.";
 
   async function load() {
     S.error = "";
