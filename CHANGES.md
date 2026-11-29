@@ -2,6 +2,9 @@
 
 Plain-language log of what changed and why, for anyone who isn't reading the code. One entry per fix or feature, newest first. See the User Guide for how to use each thing; see `_bmad-output/.../addendum.md` for technical detail.
 
+## 2026-11-30 — "Projects Tracker" is now just "Projects"
+- The tab, its page heading and the help text now say **Projects**. Nothing else changed: the tab works exactly as before and old `#standards` links still open it.
+
 ## 2026-11-30 — Translate-all button, clickable headlines, crimson buttons and a new Ask AI
 - **Translate everything.** A new translate button (文/A) at the top of the News tab shows every headline in English; click it again to go back to the originals. It only translates headlines that aren't already English, remembers what it translated, and a single headline can still be flipped back with "Show original" in its open row.
 - **Headlines are links again.** Click a headline to open the original article in a new tab. Click the small line above it (or the arrow, or empty space in the row) to open the row's details.
