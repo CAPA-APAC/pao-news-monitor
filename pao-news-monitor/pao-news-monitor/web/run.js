@@ -14,7 +14,7 @@
   const POLL_MS = 15_000, GIVE_UP_MS = 30 * 60_000;
 
   const JOBS = {
-    collect: { btn: "#run-news", status: "#run-news-status", idle: "Update news", busy: "Updating…", name: "News update", after: () => A.reload && A.reload() },
+    collect: { btn: "#run-news", status: "#run-news-status", idle: "Update", busy: "Updating…", name: "News update", after: () => A.reload && A.reload() },
     brief: { btn: "#bc-run", status: "#bc-status", idle: "Create brief", busy: "Creating…", name: "Brief",
              after: () => document.dispatchEvent(new CustomEvent("pao:brief-ready")) },
   };
