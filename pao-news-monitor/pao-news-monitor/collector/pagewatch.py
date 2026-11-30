@@ -16,7 +16,7 @@ The first time a page is read, it's just remembered - nothing is reported.
 """
 import hashlib
 import re
-from datetime import timezone
+from datetime import datetime, timedelta, timezone
 from urllib.parse import urljoin, urlsplit
 
 from bs4 import BeautifulSoup
@@ -26,6 +26,8 @@ from .common import Item, SourceResult, base_domain, clean, fetch, iso, make_id,
 SOURCE = "page_watch"
 BLOCKED_STATUSES = {401, 403, 406, 429, 503}
 MAX_LEADERSHIP_PAGES = 3
+COOLDOWN_DAYS = 7      # a page that was just reported as changed waits this long before it can be reported again
+ID_BUCKET_DAYS = 60    # the same change (same people and roles) gets the same item ID within this window
 
 # ---- which lines matter ----
 ROLE_WORDS = [
@@ -203,9 +205,103 @@ def snapshot_hash(lines):
     return hashlib.sha1("\n".join(lines).encode("utf-8")).hexdigest()[:16]
 
 
-def diff(old_lines, new_lines):
-    old, new = set(old_lines), set(new_lines)
-    return sorted(old - new), sorted(new - old)
+# ---- telling a real change from page noise ----
+# A watched leadership line is "Name | Role" plus whatever sits next to it on the page (a photo caption, a
+# rotating banner, another person). Comparing the raw lines makes any change next door look like a leadership
+# change - the same name was reported "added" day after day. So leadership lines are compared by who and what role:
+# the name words and role words only, ignoring honorifics, order, punctuation and neighbouring text.
+HONORIFICS = {"ca", "dr", "mr", "mrs", "ms", "miss", "prof", "professor", "hon", "datuk", "dato", "datin", "sri", "shri",
+              "fca", "acca", "fcca", "fcpa", "cpa", "fcma", "cma", "aca", "fcs", "cs", "cfa", "sir", "dame", "the", "of", "and"}
+NAME_PARTICLES = {"bin", "binti", "bte", "de", "da", "van", "von", "al", "el", "bt", "d", "s", "a", "ibn", "dos", "la", "le"}
+_CJK = re.compile(r"[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]")
+
+
+def _looks_like_name(part):
+    if len(part) > 60 or re.search(r"[\d:?!@/]", part):
+        return False
+    if _CJK.search(part):
+        return len(part) <= 12
+    words = [w for w in re.split(r"[\s.,]+", part) if w]
+    return 2 <= len(words) <= 7 and all(w[0].isupper() or w.lower() in NAME_PARTICLES for w in words)
+
+
+def _words(part):
+    return [t for t in re.findall(r"[^\W\d_]+", part.lower()) if t not in HONORIFICS]
+
+
+def _line_parts(line):
+    """(role parts, name-like parts) of a watched line, each with its position."""
+    parts = [p.strip() for p in line.split(" | ")]
+    roles = [(i, p) for i, p in enumerate(parts) if ROLE_RX.search(p)]
+    names = [(i, p) for i, p in enumerate(parts) if not ROLE_RX.search(p) and _looks_like_name(p)]
+    return roles, names
+
+
+def _orientation(lines):
+    """Does this page put the name above the role ("before") or below it ("after")? Decided by the lines that hold
+    exactly one name next to one role; with no such line, "before" (by far the commonest)."""
+    before = after = 0
+    for line in lines:
+        roles, names = _line_parts(line)
+        if len(roles) == 1 and len(names) == 1:
+            if names[0][0] < roles[0][0]:
+                before += 1
+            else:
+                after += 1
+    return "after" if after > before else "before"
+
+
+def line_facts(line, side):
+    """Who-holds-which-role facts in one watched line, as sorted word bags: the role's words plus the name that
+    sits on `side` of it. The *other* neighbour (usually the next person on the page) is ignored, so shuffling or
+    editing the people around someone no longer looks like a change to them."""
+    parts = [p.strip() for p in line.split(" | ")]
+    roles, _ = _line_parts(line)
+    out = set()
+    for i, role in roles:
+        near = [j for j in ((i - 1, i + 1) if side == "before" else (i + 1, i - 1)) if 0 <= j < len(parts)
+                and not ROLE_RX.search(parts[j]) and _looks_like_name(parts[j])]
+        toks = _words(role) + (_words(parts[near[0]]) if near else [])
+        out.add(" ".join(sorted(set(toks))))
+    return out or {line.lower()}
+
+
+def _facts(lines):
+    side = _orientation(lines)
+    return {x: line_facts(x, side) for x in lines}
+
+
+def diff(old_lines, new_lines, kind="leadership"):
+    """(removed, added) lines. Leadership lines are compared by person + role; contact lines by their text."""
+    if kind != "leadership":
+        old, new = set(old_lines), set(new_lines)
+        return sorted(old - new), sorted(new - old)
+    old_f, new_f = _facts(old_lines), _facts(new_lines)
+    old_all = set().union(*old_f.values()) if old_f else set()
+    new_all = set().union(*new_f.values()) if new_f else set()
+    return (sorted(x for x, f in old_f.items() if f - new_all),
+            sorted(x for x, f in new_f.items() if f - old_all))
+
+
+def change_id(pao_id, url, kind, removed, added, now):
+    """Same people-and-role change on the same page = same ID, so a page flipping back and forth (or showing
+    the change again tomorrow) is stored once; a fresh window opens every ID_BUCKET_DAYS."""
+    if kind == "leadership":
+        gone = sorted(set().union(*_facts(removed).values())) if removed else []
+        new = sorted(set().union(*_facts(added).values())) if added else []
+    else:
+        gone, new = sorted(removed), sorted(added)
+    what = "\n".join(["-" + k for k in gone] + ["+" + k for k in new])
+    bucket = now.toordinal() // ID_BUCKET_DAYS
+    return make_id(pao_id, SOURCE, url, kind, hashlib.sha1(what.encode("utf-8")).hexdigest()[:16], str(bucket))
+
+
+def _when(value):
+    try:
+        t = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        return t if t.tzinfo else t.replace(tzinfo=timezone.utc)
+    except (TypeError, ValueError):
+        return None
 
 
 def describe(kind, removed, added):
@@ -304,11 +400,19 @@ def collect(pao, prev_pages, fetcher=None, browser_mode=False):
             row["first_seen_at"] = iso(now)
             res.pages.append(row)
             return
-        removed, added = diff(old_lines, lines)
+        removed, added = diff(old_lines, lines, kind)
         if removed or added:
+            last = _when((prev or {}).get("last_changed_at"))
+            if last and now - last < timedelta(days=COOLDOWN_DAYS):
+                # This page was reported as changed a few days ago. Keep the old snapshot (so nothing is lost) and
+                # say so once the quiet period is over - a page that "changes" every day is noise, not leadership.
+                row["snapshot"] = prev["snapshot"]
+                row["message"] += f"; {len(removed) + len(added)} change(s) held back (changed again within {COOLDOWN_DAYS} days)"
+                res.pages.append(row)
+                return
             title, body = describe(kind, removed, added)
             res.items.append(Item(
-                id=make_id(pao.id, SOURCE, url, snapshot_hash(lines)), pao_id=pao.id, source=SOURCE,
+                id=change_id(pao.id, url, kind, removed, added, now), pao_id=pao.id, source=SOURCE,
                 title=title, url=url, published_at=iso(now.astimezone(timezone.utc)), snippet=body,
                 content=f"Before:\n{chr(10).join(old_lines)}\n\nNow:\n{chr(10).join(lines)}",
                 source_name=urlsplit(r.url).netloc, language=pao.language, kind=kind))

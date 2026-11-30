@@ -145,7 +145,7 @@ class SupabaseStore:
     def load_pages(self):
         rows = []
         for start in range(0, 100000, 1000):
-            got = self._req("GET", "/watched_pages?select=pao_id,url,kind,snapshot,first_seen_at",
+            got = self._req("GET", "/watched_pages?select=pao_id,url,kind,snapshot,first_seen_at,last_changed_at",
                             headers={"Range": f"{start}-{start + 999}"}).json()
             rows += got
             if len(got) < 1000:
@@ -161,6 +161,18 @@ class SupabaseStore:
             for i in range(0, len(group), 200):
                 self._req("POST", "/watched_pages?on_conflict=pao_id,url,kind", json=group[i:i + 200],
                           headers={"Prefer": "resolution=merge-duplicates,return=minimal"})
+
+    def recent_story_titles(self, since_iso):
+        """Titles saved since `since_iso`, including removed ones (to spot a story you already dealt with)."""
+        since_iso = quote(since_iso.replace("+00:00", "Z"), safe=":-.TZ")
+        rows = []
+        for start in range(0, 20000, 1000):
+            got = self._req("GET", f"/items?select=id,pao_id,source,title,kind,is_baseline&first_seen_at=gte.{since_iso}"
+                                   "&order=first_seen_at.desc", headers={"Range": f"{start}-{start + 999}"}).json()
+            rows += got
+            if len(got) < 1000:
+                break
+        return rows
 
     def existing_ids(self, ids):
         found = set()
@@ -282,6 +294,9 @@ class JsonStore:
 
     def existing_ids(self, ids):
         return {i for i in ids if i in self.data["items"]}
+
+    def recent_story_titles(self, since_iso):
+        return [dict(r) for r in self.data["items"].values() if (r.get("first_seen_at") or "") >= since_iso]
 
     def schema_problems(self):
         return []

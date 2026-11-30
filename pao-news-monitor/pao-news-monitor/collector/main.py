@@ -13,7 +13,7 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 
-from . import browser, email_inbox, leaders, news_search, pagewatch, relevance, standards, websites
+from . import browser, email_inbox, leaders, news_search, pagewatch, relevance, standards, stories, websites
 from .common import PAO, iso, load_paos, log, now_utc
 from .store import get_store
 
@@ -227,6 +227,9 @@ def run(only=None, sources=None, dry_run=False, workers=8):
     for res in results:
         apply_baseline(res, health, store, prev_pages)
 
+    repeats = stories.drop_repeats(store, results)
+    if repeats:
+        print(f"Skipped {repeats} article(s) that repeat a story already in your list")
     rows = [it.row() for res in results for it in res.items] + [it.row() for it in email_items]
     for r in rows:
         r["first_seen_at"] = iso(started)
@@ -305,6 +308,7 @@ def run(only=None, sources=None, dry_run=False, workers=8):
         "only": sorted(only) if only else None, "dry_run": dry_run,
         "changes": sum(1 for r in rows if r["id"] in inserted and r["source"] == "page_watch"),
         "db_update_needed": problems or None,
+        "repeats_skipped": repeats,
         "ai_relevance": ai_note,
         "leaders": leaders_note,
         "standards": standards_note,
