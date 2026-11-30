@@ -2,6 +2,12 @@
 
 Plain-language log of what changed and why, for anyone who isn't reading the code. One entry per fix or feature, newest first. See the User Guide for how to use each thing; see `_bmad-output/.../addendum.md` for technical detail.
 
+## 2026-11-30 — Accept buttons, matching header buttons, no more green hovers
+- **Accept the AI's suggestion, per article and for all.** Every article that is still "to review" but has an AI suggestion now has an **Accept** button beside its rating (a tick on phones). Above the list, **Accept all (N)** applies the suggestion to every such article in the list you are looking at, after asking and showing how many of each rating (High, Medium, Low, No relevance) it is about to apply. They count as reviewed by you and can be changed afterwards.
+- **Header buttons line up.** Search, translate, Filters, Update and "..." are now all the same height, and the three icon buttons the same width.
+- **Hover is neutral, not green.** Hovering over buttons, menu items, the Filters panel and the PAO list now shows a light grey instead of green. Crimson is kept for the Accept and Update buttons.
+- Headlines on phones no longer show a sliver of a third line.
+
 ## 2026-11-30 — "Projects Tracker" is now just "Projects"
 - The tab, its page heading and the help text now say **Projects**. Nothing else changed: the tab works exactly as before and old `#standards` links still open it.
 

@@ -194,6 +194,17 @@
       <div id="std-standards" hidden></div>
     </section>
 
+    <dialog id="accept-all-dialog" class="ai-confirm" aria-labelledby="accept-all-title">
+      <form method="dialog">
+        <h3 id="accept-all-title">Accept all the AI's suggestions?</h3>
+        <p class="muted" id="accept-all-text"></p>
+        <div class="ai-confirm-actions">
+          <button class="btn ghost" value="cancel">Cancel</button>
+          <button class="btn primary" id="accept-all-go" value="go">Accept</button>
+        </div>
+      </form>
+    </dialog>
+
     <section id="ask-view" class="ask-view" hidden>
       <div class="admin-head ask-head">
         <h2>Ask AI</h2>
