@@ -145,7 +145,7 @@ class SupabaseStore:
     def load_pages(self):
         rows = []
         for start in range(0, 100000, 1000):
-            got = self._req("GET", "/watched_pages?select=pao_id,url,kind,snapshot,first_seen_at",
+            got = self._req("GET", "/watched_pages?select=pao_id,url,kind,snapshot,first_seen_at,last_changed_at",
                             headers={"Range": f"{start}-{start + 999}"}).json()
             rows += got
             if len(got) < 1000:

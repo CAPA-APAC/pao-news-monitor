@@ -2,6 +2,14 @@
 
 Plain-language log of what changed and why, for anyone who isn't reading the code. One entry per fix or feature, newest first. See the User Guide for how to use each thing; see `_bmad-output/.../addendum.md` for technical detail.
 
+## 2026-11-30 — Leadership/contact page watcher stops repeating itself
+- **Why the same name kept coming back:** each watched leadership line also held the people printed next to it on the page, so reordering the council, or a banner or caption appearing nearby, looked like "a leadership change" - for people who had not changed at all (for example "+ CA Prasanna Kumar D | Vice-President", day after day).
+- **Now it compares who holds which role**, not the raw lines: a name with its role. Honorifics (CA, Dr, Mr...), order, punctuation and neighbouring text are ignored. A genuine change (a new person, or the same person in a new role) is still reported.
+- **The same change is stored once:** it keeps the same ID, so a page that flips back and forth is no longer reported again each time.
+- **Quiet period:** if a page was reported as changed in the last 7 days and changes again, the new change is held back (the old snapshot is kept, so nothing is lost) and reported after the 7 days. The Status tab says "held back".
+- Contact details (address, phone, email) are compared as before.
+- Items already in your list are not touched. In News, tick the old repeats with **Select** and **Remove** them.
+
 ## 2026-11-30 — Select several articles to rate or remove them together
 - **New "Select" button** beside Sort on the News tab. Press it and every article gets a tick box (click the row, or the box). Shift-click a second box to tick everything in between. **Select all N** ticks every article in the list you are looking at; **Clear** unticks them.
 - **A bar at the bottom** shows how many are ticked and lets you **rate them all** as High, Medium, Low or No relevance, **use the AI's suggestion** for the ones that have one, or **Remove** them (it asks first, and you can restore them from Filters > Show: Removed). **Done** (or Escape) leaves Select mode.
