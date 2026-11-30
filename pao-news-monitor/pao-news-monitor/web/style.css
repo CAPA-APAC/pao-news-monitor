@@ -1125,3 +1125,22 @@ kbd { font: inherit; font-size: 12px; padding: 1px 6px; border: 1px solid var(--
 }
 .ai-rel.none-yet { background: none; padding: 0; margin: 0 0 4px; }
 .ai-rel.none-yet::before { display: none; }
+
+/* Select mode: tick several articles, then rate or remove them together */
+.sel-toggle { display: inline-flex; align-items: center; gap: 6px; }
+.sel-toggle.on { border-color: var(--action); color: var(--action); }
+.art-pick { display: grid; place-items: center; min-height: 44px; padding-right: 14px; cursor: pointer; }
+.art-check { width: 18px; height: 18px; margin: 0; accent-color: var(--action); cursor: pointer; }
+.art.selecting .art-row { grid-template-columns: auto minmax(0, 1fr) auto; }
+.art.selecting .art-chev { display: none; }
+.art.selecting .art-main { cursor: pointer; }
+.art.picked { background: color-mix(in srgb, var(--action) 8%, transparent); }
+.sel-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 24px; border-top: 1px solid var(--line); background: var(--panel); box-shadow: 0 -8px 20px rgb(0 0 0 / .08); animation: ai-in 200ms var(--ease) both; }
+.sel-count { display: flex; align-items: center; gap: 12px; }
+.sel-count b { font-size: 14px; font-variant-numeric: tabular-nums; }
+.sel-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.sel-label { margin-right: 2px; }
+.sel-bar .btn { min-height: 34px; }
+.sel-bar .btn:disabled { opacity: .45; cursor: default; }
+@media (max-width: 640px) { .sel-bar { padding: 8px 14px; } .sel-label { display: none; } }
+@media (prefers-reduced-motion: reduce) { .sel-bar { animation: none; } }
