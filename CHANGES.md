@@ -2,6 +2,11 @@
 
 Plain-language log of what changed and why, for anyone who isn't reading the code. One entry per fix or feature, newest first. See the User Guide for how to use each thing; see `_bmad-output/.../addendum.md` for technical detail.
 
+## 2026-11-30 — Select several articles to rate or remove them together
+- **New "Select" button** beside Sort on the News tab. Press it and every article gets a tick box (click the row, or the box). Shift-click a second box to tick everything in between. **Select all N** ticks every article in the list you are looking at; **Clear** unticks them.
+- **A bar at the bottom** shows how many are ticked and lets you **rate them all** as High, Medium, Low or No relevance, **use the AI's suggestion** for the ones that have one, or **Remove** them (it asks first, and you can restore them from Filters > Show: Removed). **Done** (or Escape) leaves Select mode.
+- Rating and removing are saved in a few requests rather than one per article, show instantly, and are put back with a message if a save fails. Only people who may rate see the rating buttons, and only people who may remove see Remove.
+
 ## 2026-11-30 — Fewer articles without an AI suggestion
 - Some articles in "To review" had no AI rating. The AI sometimes leaves an entry out of a big batch or gives a cut-off answer, and those articles used to wait for the next day's run. Now anything it skipped gets a second go straight away in small batches, in the same run.
 - The AI now rates unrated articles up to **30 days** old (was 14), so a slow week doesn't leave a backlog behind.

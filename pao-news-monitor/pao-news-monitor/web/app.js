@@ -312,6 +312,10 @@
   }
   const shownTitle = (it) => (showsEnglish(it) && translations[it.id]) || it.title;
   state.translateAll = false;
+  state.selMode = false;          // "Select": tick several articles, then rate or remove them together
+  state.picked = new Set();
+  let feedPoolIds = [];
+  const selecting = () => state.selMode && $("#f-status").value !== "removed";
   let editingTitle = null;   // id of the item whose title is being corrected
   const textTranslateUrl = (it) =>
     `https://translate.google.com/?sl=auto&tl=en&op=translate&text=${encodeURIComponent((it.title + "\n\n" + realSnippet(it)).trim().slice(0, 4000))}`;
@@ -470,14 +474,15 @@
     const first = !it.relevance && ai ? `AI: ${RELEVANCE_LABEL[ai]}` : "To review";
     const pill = `<select class="rel-pick" data-fk="rel:${esc(it.id)}" data-lv="${esc(it.relevance || "")}" data-ai="${!it.relevance && ai ? "1" : ""}" aria-label="Relevance of this article"${ro}>
       <option value="">${it.relevance ? "To review" : first}</option>${Object.entries(REL_PILL).map(([v, t]) => `<option value="${v}"${it.relevance === v ? " selected" : ""}>${t}</option>`).join("")}</select>`;
-    return `<li class="art${open ? " open" : ""}${it.relevance ? "" : " unrev"}" data-id="${esc(it.id)}">
-      <div class="art-row">
+    const sel = selecting(), on = state.picked.has(it.id);
+    return `<li class="art${open && !sel ? " open" : ""}${it.relevance ? "" : " unrev"}${sel ? " selecting" : ""}${sel && on ? " picked" : ""}" data-id="${esc(it.id)}">
+      <div class="art-row">${sel ? `<label class="art-pick"><input type="checkbox" class="art-check" data-check="${esc(it.id)}"${on ? " checked" : ""} aria-label="Select: ${esc(shownTitle(it))}"></label>` : ""}
         <div class="art-main" data-pick="${esc(it.id)}">
           <button type="button" class="art-meta" data-pick="${esc(it.id)}" data-fk="pick:${esc(it.id)}" aria-expanded="${open}">${meta}</button>
           ${it.url ? `<a class="art-title" href="${esc(it.url)}" target="_blank" rel="noopener" title="Open the original article">${esc(shownTitle(it))}</a>` : `<span class="art-title">${esc(shownTitle(it))}</span>`}</div>
         <div class="art-side">${suggested(it) && can("tag_items") ? `<button type="button" class="art-accept" data-accept="${esc(it.id)}" data-fk="acc:${esc(it.id)}" title="Accept the AI's suggestion: ${esc(RELEVANCE_LABEL[ai])}" aria-label="Accept the AI's suggestion: ${esc(RELEVANCE_LABEL[ai])}"><svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Accept</span></button>` : ""}${pill}</div>
         <button type="button" class="art-chev" data-pick="${esc(it.id)}" tabindex="-1" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      </div>${open ? artBody(it, ro) : ""}</li>`;
+      </div>${open && !sel ? artBody(it, ro) : ""}</li>`;
   }
 
   function artBody(it, ro) {
@@ -555,6 +560,8 @@
     for (const p of scope) { const c = cnt.get(p.id); tot.all += c.all; tot.todo += c.todo; tot.done += c.done; }
     const n = pool.length, withNews = [...byPao.values()].filter((l) => l.length).length;
     const removedView = f.status === "removed";
+    feedPoolIds = pool.map((i) => i.id);
+    const canSelect = (can("tag_items") || can("remove_items")) && !removedView && !!pool.length;
     const jump = `<select class="pao-jump" aria-label="PAO"><option value="">All PAOs</option>${orderedPaos().filter((p) => byPao.get(p.id).length || p.id === state.selPao).map((p) => `<option value="${esc(p.id)}"${state.selPao === p.id ? " selected" : ""}>${esc(paoLabel(p))} (${byPao.get(p.id).length})</option>`).join("")}</select>`;
     const head = sel
       ? `<header class="feed-head">${jump}<h2>${esc(paoLabel(sel))}${sel.abbr && sel.abbr !== sel.name ? `<span class="pao-name">${esc(sel.name)}</span>` : ""}</h2>
@@ -572,12 +579,12 @@
           const on = f.status === val || (val === "hide_not" && f.status === "all");
           return `<button type="button" data-seg="${val}" aria-pressed="${on}">${label} <span class="tab-n">${tot[key]}</span></button>`;
         }).join("")}</div>
-        <div class="bar-right">${can("tag_items") && !removedView && pool.some(suggested) ? `<button type="button" class="btn small accept-all" data-accept-all title="Accept the AI's suggestion on every article below that still needs review"><svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 12.5 4.5 4.5L16 7.5M11 15.5l1.5 1.5L21.5 7.5"/></svg><span>Accept all (${pool.filter(suggested).length})</span></button>` : ""}
+        <div class="bar-right">${canSelect ? `<button type="button" class="btn small sel-toggle${state.selMode ? " on" : ""}" data-select-mode aria-pressed="${state.selMode}" title="Tick several articles to rate or remove them together"><svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="m8 12.2l3 3 5.5-5.7"/></svg><span>Select</span></button>` : ""}${can("tag_items") && !removedView && !selecting() && pool.some(suggested) ? `<button type="button" class="btn small accept-all" data-accept-all title="Accept the AI's suggestion on every article below that still needs review"><svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 12.5 4.5 4.5L16 7.5M11 15.5l1.5 1.5L21.5 7.5"/></svg><span>Accept all (${pool.filter(suggested).length})</span></button>` : ""}
         <label class="sort">Sort <select class="sort-pick" aria-label="Sort"><option value="new"${state.sort === "old" ? "" : " selected"}>Newest</option><option value="old"${state.sort === "old" ? " selected" : ""}>Oldest</option></select></label></div></div>`;
     const empty = f.status === "unreviewed" ? "Everything here has been reviewed." : "Nothing found for these filters. Try a longer date range.";
     return `<section class="feed" aria-label="Articles">${head}${bar}
       <div class="feed-list">${n ? feedRows(sel, pool) : `<p class="empty-note">${empty}</p>`}
-        ${n && can("tag_items") ? `<p class="keys muted small"><kbd>J</kbd> <kbd>K</kbd> next / previous · <kbd>1</kbd> High <kbd>2</kbd> Medium <kbd>3</kbd> Low <kbd>4</kbd> No relevance · <kbd>O</kbd> open the original</p>` : ""}</div></section>`;
+        ${n && can("tag_items") && !selecting() ? `<p class="keys muted small"><kbd>J</kbd> <kbd>K</kbd> next / previous · <kbd>1</kbd> High <kbd>2</kbd> Medium <kbd>3</kbd> Low <kbd>4</kbd> No relevance · <kbd>O</kbd> open the original</p>` : ""}</div>${selecting() ? `<div class="sel-bar" id="sel-bar" role="region" aria-label="Selected articles">${selBarInner()}</div>` : ""}</section>`;
   }
 
   // the next article still to review after `id` (wrapping round), among the rows you can see
@@ -594,32 +601,42 @@
     if (focus || toggle) $(`#main .art-meta[data-pick="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
   }
   // rate an article; with `advance`, the first rating opens the next article still to review (keyboard and "Accept")
-  // "Accept all": the AI's suggestion becomes the rating for every article in the list that is still unrated.
-  // It asks first, showing how many of each rating it is about to apply.
-  let acceptIds = [];
+  // ---- several articles at once: "Accept all", and Select mode (tick articles, then rate or remove them) ----
+  // One confirmation dialog serves the bulk actions that need an "are you sure".
+  let bulkAction = null;
+  function askBulk({ title, text, go, danger, action }) {
+    bulkAction = action;
+    $("#accept-all-title").textContent = title;
+    $("#accept-all-text").textContent = text;
+    const b = $("#accept-all-go");
+    b.textContent = go; b.classList.toggle("danger", !!danger); b.classList.toggle("primary", !danger);
+    $("#accept-all-dialog").showModal();
+  }
+  const countsText = (levels) => Object.keys(RELEVANCE_LABEL).filter((k) => levels[k]).map((k) => `${levels[k]} ${RELEVANCE_LABEL[k]}`).join(", ");
+
   function openAcceptAll() {
     if (!can("tag_items")) return;
     const ids = new Set($$("#main .art").map((el) => el.dataset.id));
-    acceptIds = state.items.filter((it) => ids.has(it.id) && suggested(it)).map((it) => it.id);
-    if (!acceptIds.length) return;
-    const by = {};
-    for (const id of acceptIds) { const v = state.items.find((i) => i.id === id).ai_relevance; by[v] = (by[v] || 0) + 1; }
-    const sel = state.paos.find((p) => p.id === state.selPao);
-    $("#accept-all-text").textContent = `${acceptIds.length} article${acceptIds.length === 1 ? "" : "s"} in ${sel ? paoLabel(sel) : "All PAOs"} will be rated as the AI suggests: `
-      + Object.keys(RELEVANCE_LABEL).filter((k) => by[k]).map((k) => `${by[k]} ${RELEVANCE_LABEL[k]}`).join(", ") + ". They count as reviewed by you, and you can change any of them afterwards.";
-    $("#accept-all-go").textContent = `Accept ${acceptIds.length}`;
-    $("#accept-all-dialog").showModal();
-  }
-  async function acceptAll() {
-    const items = acceptIds.map((id) => state.items.find((i) => i.id === id)).filter((it) => it && suggested(it));
-    acceptIds = [];
+    const items = state.items.filter((it) => ids.has(it.id) && suggested(it));
     if (!items.length) return;
+    const by = {};
+    for (const it of items) by[it.ai_relevance] = (by[it.ai_relevance] || 0) + 1;
+    const sel = state.paos.find((p) => p.id === state.selPao);
+    askBulk({ title: "Accept all the AI's suggestions?", go: `Accept ${items.length}`,
+      text: `${items.length} article${items.length === 1 ? "" : "s"} in ${sel ? paoLabel(sel) : "All PAOs"} will be rated as the AI suggests: ${countsText(by)}. They count as reviewed by you, and you can change any of them afterwards.`,
+      action: () => applyRatings(items.map((it) => [it, it.ai_relevance]), (n) => `Accepted the AI's suggestion on ${n} article${n === 1 ? "" : "s"}`) });
+  }
+  // Give each [item, level] its rating: shown at once, saved in one request per level, put back if a save fails.
+  async function applyRatings(pairs, doneText) {
+    pairs = pairs.filter(([it]) => it && can("tag_items"));
+    if (!pairs.length) return;
     const stamp = { reviewed_by: state.user?.email || null, reviewed_at: new Date().toISOString() };
-    const before = items.map((it) => ({ it, relevance: it.relevance, reviewed_by: it.reviewed_by, reviewed_at: it.reviewed_at }));
-    for (const it of items) Object.assign(it, { relevance: it.ai_relevance }, stamp);
+    const before = pairs.map(([it]) => ({ it, relevance: it.relevance, reviewed_by: it.reviewed_by, reviewed_at: it.reviewed_at }));
+    for (const [it, lv] of pairs) Object.assign(it, { relevance: lv }, stamp);
+    state.picked.clear();
     render();
     const groups = {};
-    for (const it of items) (groups[it.relevance] ||= []).push(it.id);
+    for (const [it, lv] of pairs) (groups[lv] ||= []).push(it.id);
     let failed = 0;
     for (const [value, ids] of Object.entries(groups)) {
       try { await api.updateMany(ids, { relevance: value, ...stamp }); }
@@ -629,7 +646,71 @@
       }
     }
     render();
-    toast(failed ? `Couldn't save ${failed} of ${items.length} - they are back to "to review"` : `Accepted the AI's suggestion on ${items.length} article${items.length === 1 ? "" : "s"}`, !!failed);
+    toast(failed ? `Couldn't save ${failed} of ${pairs.length} - they are back as they were` : doneText(pairs.length), !!failed);
+  }
+
+  const pickedItems = () => { const inList = new Set(feedPoolIds); return [...state.picked].filter((id) => inList.has(id)).map((id) => state.items.find((i) => i.id === id)).filter(Boolean); };
+  function selBarInner() {
+    const n = pickedItems().length, off = n ? "" : " disabled", total = feedPoolIds.length;
+    const rate = can("tag_items") ? `<span class="sel-label muted small">Rate as</span>${["high", "medium", "low", "none"].map((v) => `<button type="button" class="btn small" data-bulk-rate="${v}"${off}>${esc(RELEVANCE_LABEL[v])}</button>`).join("")}
+      <button type="button" class="btn small" data-bulk-rate="ai"${off} title="Use the AI's suggestion for the selected articles that have one">AI's suggestion</button>` : "";
+    const rm = can("remove_items") ? `<button type="button" class="btn small danger" data-bulk-remove${off}>Remove</button>` : "";
+    return `<div class="sel-count"><b>${n} selected</b>
+        ${n < total ? `<button type="button" class="link small" data-sel-all>Select all ${total}</button>` : ""}${n ? `<button type="button" class="link small" data-sel-none>Clear</button>` : ""}</div>
+      <div class="sel-actions">${rate}${rm}<button type="button" class="btn small ghost" data-select-mode>Done</button></div>`;
+  }
+  // tick / untick without redrawing the list (it can be hundreds of rows)
+  function syncPicks() {
+    for (const el of $$("#main .art.selecting")) {
+      const on = state.picked.has(el.dataset.id);
+      el.classList.toggle("picked", on);
+      const c = $(".art-check", el); if (c) c.checked = on;
+    }
+    const bar = $("#sel-bar");
+    if (bar) bar.innerHTML = selBarInner();
+  }
+  let lastPicked = "";
+  function setPicked(id, on, range) {
+    let ids = [id];
+    if (range && lastPicked) {
+      const order = $$("#main .art.selecting").filter((el) => el.offsetParent !== null).map((el) => el.dataset.id);
+      const a = order.indexOf(lastPicked), b = order.indexOf(id);
+      if (a >= 0 && b >= 0) ids = order.slice(Math.min(a, b), Math.max(a, b) + 1);
+    }
+    for (const x of ids) on ? state.picked.add(x) : state.picked.delete(x);
+    lastPicked = id;
+    syncPicks();
+  }
+  function toggleSelectMode() {
+    state.selMode = !state.selMode;
+    state.selItem = ""; state.picked.clear(); lastPicked = "";
+    render();
+  }
+  function bulkRate(value) {
+    const items = pickedItems();
+    const pairs = items.map((it) => [it, value === "ai" ? (suggested(it) ? it.ai_relevance : null) : value]).filter(([, lv]) => lv);
+    if (!pairs.length) return toast("None of the selected articles has an AI suggestion", true);
+    const skipped = items.length - pairs.length;
+    return applyRatings(pairs, (n) => `Rated ${n} article${n === 1 ? "" : "s"}${value === "ai" ? " as the AI suggested" : ` as ${RELEVANCE_LABEL[value]}`}${skipped ? ` (${skipped} had no suggestion)` : ""}`);
+  }
+  function bulkRemove() {
+    const items = pickedItems();
+    if (!items.length || !can("remove_items")) return;
+    askBulk({ title: `Remove ${items.length} article${items.length === 1 ? "" : "s"}?`, go: `Remove ${items.length}`, danger: true,
+      text: "They disappear from the lists, the brief and Ask AI. You can bring them back any time from Filters > Show: Removed.",
+      action: async () => {
+        const stamp = { removed_at: new Date().toISOString(), removed_by: state.user?.email || "demo" };
+        const before = items.map((it) => ({ it, removed_at: it.removed_at, removed_by: it.removed_by }));
+        for (const it of items) Object.assign(it, stamp);
+        state.picked.clear(); render();
+        let at = 0, failed = [], denied = false;
+        const worker = async () => { while (at < items.length) { const it = items[at++]; try { await api.remove(it.id, true); } catch (e) { failed.push(it.id); denied ||= /remove_item|function/i.test(e.message); } } };
+        await Promise.all(Array.from({ length: 5 }, worker));
+        for (const b of before) if (failed.includes(b.it.id)) Object.assign(b.it, { removed_at: b.removed_at, removed_by: b.removed_by });
+        render();
+        toast(failed.length ? (denied ? "Removing needs a quick database update (supabase/update-10.sql) - ask your admin" : `Couldn't remove ${failed.length} of ${items.length}`)
+          : `Removed ${items.length} article${items.length === 1 ? "" : "s"} - find them under Filters > Show: Removed to restore`, !!failed.length);
+      } });
   }
 
   function rate(id, value, { advance = false } = {}) {
@@ -1015,12 +1096,13 @@
       const onRow = !!t.closest?.(".art-main");
       const key = e.key.toLowerCase();
       const step = key === "j" || (onRow && e.key === "ArrowDown") ? 1 : key === "k" || (onRow && e.key === "ArrowUp") ? -1 : 0;
-      if (step) {
+      if (step && !selecting()) {
         const ids = visibleIds(); if (!ids.length) return;
         const at = ids.indexOf(state.selItem);
         e.preventDefault();
         return pick(ids[Math.min(ids.length - 1, Math.max(0, at < 0 ? (step > 0 ? 0 : ids.length - 1) : at + step))], { focus: true });
       }
+      if (e.key === "Escape" && selecting()) { e.preventDefault(); return toggleSelectMode(); }
       const cur = state.items.find((i) => i.id === state.selItem);
       if (!cur) return;
       const rating = { 1: "high", 2: "medium", 3: "low", 4: "none" }[e.key];
@@ -1045,7 +1127,7 @@
     // the less-used filters sit behind one button
     const setFilters = (open) => { $("#filters-more").hidden = !open; $("#filters-toggle").setAttribute("aria-expanded", String(open)); };
     $("#filters-toggle").addEventListener("click", () => setFilters($("#filters-more").hidden));
-    $("#accept-all-dialog").addEventListener("close", (e) => { if (e.target.returnValue === "go") acceptAll(); e.target.returnValue = ""; });
+    $("#accept-all-dialog").addEventListener("close", (e) => { const go = e.target.returnValue === "go", act = bulkAction; e.target.returnValue = ""; bulkAction = null; if (go && act) act(); });
     $("#translate-all").addEventListener("click", () => {
       state.translateAll = !state.translateAll;
       if (!state.translateAll) showingOriginal.clear();
@@ -1066,6 +1148,18 @@
       if (src) { state.selPao = src.dataset.src; state.selItem = ""; return render(); }
       if (e.target.closest("[data-src-empty]")) { state.showEmpty = !state.showEmpty; return render(); }
       if (e.target.closest("a.art-title")) return;   // the headline is a real link to the original
+      if (e.target.closest("[data-select-mode]")) return toggleSelectMode();
+      if (e.target.closest("[data-sel-all]")) { feedPoolIds.forEach((x) => state.picked.add(x)); return syncPicks(); }
+      if (e.target.closest("[data-sel-none]")) { state.picked.clear(); return syncPicks(); }
+      const bulk = e.target.closest("[data-bulk-rate]");
+      if (bulk) return bulkRate(bulk.dataset.bulkRate);
+      if (e.target.closest("[data-bulk-remove]")) return bulkRemove();
+      if (selecting()) {   // in Select mode a click on a row ticks it instead of opening it
+        const ck = e.target.closest(".art-check");
+        if (ck) return setPicked(ck.dataset.check, ck.checked, e.shiftKey);
+        const r = e.target.closest(".art-main[data-pick], .art-meta[data-pick]");
+        if (r) return setPicked(r.dataset.pick, !state.picked.has(r.dataset.pick), e.shiftKey);
+      }
       const row = e.target.closest("[data-pick]");
       if (row) return pick(row.dataset.pick, { toggle: true });
       const seg = e.target.closest("[data-seg]");
