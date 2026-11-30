@@ -2,6 +2,12 @@
 
 Plain-language log of what changed and why, for anyone who isn't reading the code. One entry per fix or feature, newest first. See the User Guide for how to use each thing; see `_bmad-output/.../addendum.md` for technical detail.
 
+## 2026-11-30 — The same story from many outlets is saved once
+- **The problem:** an article is saved by its link, so one piece of news printed by ten outlets (for example CA Prasanna Kumar D joining the IFAC Board) became ten articles. Removing or rating one did nothing about the others, or about the next ones to arrive.
+- **Now, before saving:** each new article is compared with what that organisation already has from the last 30 days - including articles you removed or rated No relevance - and with the other new articles in the same run. If it is the same story, it is not saved. Same story = the headline words overlap closely, or both name the same person and share two more words (like IFAC and board).
+- Each organisation still gets its own copy (a story about both IFAC and ICAI shows once under each). Emails and leadership/contact change notices are not affected. The Collect summary shows how many repeats were skipped.
+- **Clearing what is already there:** in News, press **Select**, then **Select repeats**. It ticks the extra copies of every story in the list you are looking at. The best article of each story (the one you rated highest, otherwise the newest) is left unticked, and anything you rated High or Medium is never ticked. Check the ticks, then **Remove**.
+
 ## 2026-11-30 — Leadership/contact page watcher stops repeating itself
 - **Why the same name kept coming back:** each watched leadership line also held the people printed next to it on the page, so reordering the council, or a banner or caption appearing nearby, looked like "a leadership change" - for people who had not changed at all (for example "+ CA Prasanna Kumar D | Vice-President", day after day).
 - **Now it compares who holds which role**, not the raw lines: a name with its role. Honorifics (CA, Dr, Mr...), order, punctuation and neighbouring text are ignored. A genuine change (a new person, or the same person in a new role) is still reported.
