@@ -20,8 +20,9 @@ from .common import clean, iso, log, now_utc
 
 LEVELS = ("high", "medium", "low", "none")
 BATCH = 25
+RETRY_BATCH = 6       # second pass for anything the first pass skipped
 MAX_PER_RUN = 300      # backlog cap per run (keeps within free AI quotas)
-LOOKBACK_DAYS = 14     # unlabelled items older than this are left for staff
+LOOKBACK_DAYS = 30     # unlabelled items older than this are left for staff
 
 KIND_TEXT = {"news": "news", "events": "event", "publications": "publication", "articles": "newsletter/article",
              "comment": "opportunity to comment", "leadership": "leadership change on website",
@@ -79,20 +80,19 @@ def item_line(n, it, paos):
             + (f" - {snippet}" if snippet else ""))
 
 
-def classify(chain, items, paos_by_id, system):
-    """Ask the AI in batches. Returns {item_id: (level, reason, model)}; stops quietly if no model answers."""
-    out = {}
-    for start in range(0, len(items), BATCH):
-        batch = items[start:start + BATCH]
+def _ask_batches(chain, items, paos_by_id, system, size, out):
+    """One pass over `items` in batches of `size`; fills `out`. Returns False if no model answered (stop trying)."""
+    for start in range(0, len(items), size):
+        batch = items[start:start + size]
         user = "\n".join(item_line(n, it, paos_by_id) for n, it in enumerate(batch, 1))
         try:
             text, model = chain.ask("fast", system, user, max_tokens=4000, temperature=0.1, feature="relevance")
         except AIUnavailable as e:
             log.warning("relevance suggestions stopped: %s", e)
-            break
+            return False
         data = parse_json(text)
         if not isinstance(data, list):
-            log.info("relevance batch %d: unreadable answer from %s", start // BATCH + 1, model)
+            log.info("relevance batch %d: unreadable answer from %s", start // size + 1, model)
             continue
         for obj in data:
             try:
@@ -103,6 +103,20 @@ def classify(chain, items, paos_by_id, system):
             level = {"no": "none", "med": "medium", "not relevant": "none"}.get(level, level)
             if level in LEVELS:
                 out[it["id"]] = (level, clean(str(obj.get("reason") or ""), 300) or None, model)
+    return True
+
+
+def classify(chain, items, paos_by_id, system):
+    """Ask the AI in batches. Returns {item_id: (level, reason, model)}; stops quietly if no model answers.
+    Models sometimes skip an entry or return a cut-off answer for a big batch, so anything left out gets one more
+    go in small batches before it is left for the next run."""
+    out = {}
+    if not _ask_batches(chain, items, paos_by_id, system, BATCH, out):
+        return out
+    missing = [it for it in items if it["id"] not in out]
+    if missing:
+        log.info("relevance: %d item(s) skipped by the first pass, retrying in small batches", len(missing))
+        _ask_batches(chain, missing, paos_by_id, system, RETRY_BATCH, out)
     return out
 
 

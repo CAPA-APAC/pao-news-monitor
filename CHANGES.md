@@ -2,6 +2,12 @@
 
 Plain-language log of what changed and why, for anyone who isn't reading the code. One entry per fix or feature, newest first. See the User Guide for how to use each thing; see `_bmad-output/.../addendum.md` for technical detail.
 
+## 2026-11-30 — Fewer articles without an AI suggestion
+- Some articles in "To review" had no AI rating. The AI sometimes leaves an entry out of a big batch or gives a cut-off answer, and those articles used to wait for the next day's run. Now anything it skipped gets a second go straight away in small batches, in the same run.
+- The AI now rates unrated articles up to **30 days** old (was 14), so a slow week doesn't leave a backlog behind.
+- An open article with no AI suggestion now says why ("No AI suggestion yet" or "found on the first scan") instead of showing nothing.
+- Still by design: articles found on a PAO's first scan are not rated, and if the AI services are out of quota or down during the run, the rest wait for the next run.
+
 ## 2026-11-30 — Account menu no longer hidden behind the News header
 - Opening the account menu (top right) on the News tab could leave its first items, such as **Password**, covered by the News header bar. The menu now always sits on top. (It showed up in Microsoft Edge; the fix is the same for every browser.)
 

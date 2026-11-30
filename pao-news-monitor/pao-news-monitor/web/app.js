@@ -483,7 +483,7 @@
   function artBody(it, ro) {
     const ai = it.ai_relevance, aiLabel = RELEVANCE_LABEL[ai] || "";
     const reviewed = it.reviewed_by ? `<span class="muted small">Rated by ${esc(it.reviewed_by.split("@")[0])} ${ago(it.reviewed_at)}</span>` : "";
-    const aiNote = !ai ? ""
+    const aiNote = !ai ? (it.relevance ? "" : `<p class="ai-rel none-yet muted small">${it.is_baseline ? "Found on the first scan, so the AI has not rated it." : "No AI suggestion yet - it is added the next time the news is updated."}</p>`)
       : !it.relevance ? `<p class="ai-rel" title="Suggested by AI">AI suggests <b>${esc(aiLabel)}</b>${it.ai_relevance_reason ? `: ${esc(it.ai_relevance_reason)}` : ""}
           ${can("tag_items") ? `<button type="button" class="btn small" data-accept="${esc(it.id)}">Accept ${esc(aiLabel)}</button>` : ""}</p>`
       : it.relevance !== ai ? `<p class="ai-rel overridden" title="The AI's original suggestion, kept for the record">AI suggested ${esc(aiLabel)}${it.ai_relevance_reason ? `: ${esc(it.ai_relevance_reason)}` : ""}</p>` : "";
