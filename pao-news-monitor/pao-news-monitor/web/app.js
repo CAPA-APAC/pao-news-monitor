@@ -656,7 +656,7 @@
       <button type="button" class="btn small" data-bulk-rate="ai"${off} title="Use the AI's suggestion for the selected articles that have one">AI's suggestion</button>` : "";
     const rm = can("remove_items") ? `<button type="button" class="btn small danger" data-bulk-remove${off}>Remove</button>` : "";
     return `<div class="sel-count"><b>${n} selected</b>
-        ${n < total ? `<button type="button" class="link small" data-sel-all>Select all ${total}</button>` : ""}${n ? `<button type="button" class="link small" data-sel-none>Clear</button>` : ""}</div>
+        ${n < total ? `<button type="button" class="link small" data-sel-all>Select all ${total}</button>` : ""}${window.SameStory ? `<button type="button" class="link small" data-sel-repeats title="Tick the extra copies of each story (the best one in each group is left alone)">Select repeats</button>` : ""}${n ? `<button type="button" class="link small" data-sel-none>Clear</button>` : ""}</div>
       <div class="sel-actions">${rate}${rm}<button type="button" class="btn small ghost" data-select-mode>Done</button></div>`;
   }
   // tick / untick without redrawing the list (it can be hundreds of rows)
@@ -1151,6 +1151,12 @@
       if (e.target.closest("[data-select-mode]")) return toggleSelectMode();
       if (e.target.closest("[data-sel-all]")) { feedPoolIds.forEach((x) => state.picked.add(x)); return syncPicks(); }
       if (e.target.closest("[data-sel-none]")) { state.picked.clear(); return syncPicks(); }
+      if (e.target.closest("[data-sel-repeats]")) {
+        const pool = feedPoolIds.map((id) => state.items.find((i) => i.id === id)).filter(Boolean);
+        const ids = window.SameStory.repeats(pool);
+        ids.forEach((x) => state.picked.add(x)); syncPicks();
+        return toast(ids.length ? `Ticked ${ids.length} repeat${ids.length === 1 ? "" : "s"} - the best article of each story is left alone. Check them, then Remove.` : "No repeated stories in this list");
+      }
       const bulk = e.target.closest("[data-bulk-rate]");
       if (bulk) return bulkRate(bulk.dataset.bulkRate);
       if (e.target.closest("[data-bulk-remove]")) return bulkRemove();
