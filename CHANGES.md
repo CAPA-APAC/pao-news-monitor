@@ -2,6 +2,9 @@
 
 Plain-language log of what changed and why, for anyone who isn't reading the code. One entry per fix or feature, newest first. See the User Guide for how to use each thing; see `_bmad-output/.../addendum.md` for technical detail.
 
+## 2026-11-30 — Account menu no longer hidden behind the News header
+- Opening the account menu (top right) on the News tab could leave its first items, such as **Password**, covered by the News header bar. The menu now always sits on top. (It showed up in Microsoft Edge; the fix is the same for every browser.)
+
 ## 2026-11-30 — Accept buttons, matching header buttons, no more green hovers
 - **Accept the AI's suggestion, per article and for all.** Every article that is still "to review" but has an AI suggestion now has an **Accept** button beside its rating (a tick on phones). Above the list, **Accept all (N)** applies the suggestion to every such article in the list you are looking at, after asking and showing how many of each rating (High, Medium, Low, No relevance) it is about to apply. They count as reviewed by you and can be changed afterwards.
 - **Header buttons line up.** Search, translate, Filters, Update and "..." are now all the same height, and the three icon buttons the same width.
