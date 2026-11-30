@@ -1123,3 +1123,5 @@ kbd { font: inherit; font-size: 12px; padding: 1px 6px; border: 1px solid var(--
   .feed-bar { flex-wrap: wrap; row-gap: 0; }
   .bar-right { margin-left: auto; padding: 4px 0; gap: 8px; }
 }
+.ai-rel.none-yet { background: none; padding: 0; margin: 0 0 4px; }
+.ai-rel.none-yet::before { display: none; }

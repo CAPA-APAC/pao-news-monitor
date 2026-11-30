@@ -55,9 +55,21 @@ def test_labels_new_items_and_skips_reviewed_and_baseline(tmp_path):
     assert relevance.suggest(s, chain=FakeChain([]), now=NOW) == "AI relevance: nothing new to label"
 
 
+def test_items_the_model_skipped_get_a_second_go(tmp_path):
+    s = store_with(tmp_path, [{"id": "a", "pao_id": "icai", "title": "One"}, {"id": "b", "pao_id": "icai", "title": "Two"},
+                              {"id": "c", "pao_id": "icai", "title": "Three"}])
+    # first answer leaves out item 2 and 3; the retry (small batch) labels them
+    chain = FakeChain([json.dumps([{"n": 1, "relevance": "low", "reason": "x"}]),
+                       json.dumps([{"n": 1, "relevance": "none", "reason": "y"}, {"n": 2, "relevance": "medium", "reason": "z"}])])
+    msg = relevance.suggest(s, chain=chain, now=NOW)
+    items = s.data["items"]
+    assert [items[i].get("ai_relevance") for i in "abc"][0] == "low" and "ai_relevance" in items["b"] and "ai_relevance" in items["c"]
+    assert len(chain.calls) == 2 and "left" not in msg and "labelled 3" in msg
+
+
 def test_bad_answers_and_missing_column_never_break_the_run(tmp_path):
     s = store_with(tmp_path, [{"id": "a", "pao_id": "ifrs", "title": "Something"}])
-    msg = relevance.suggest(s, chain=FakeChain(["not json at all"]), now=NOW)
+    msg = relevance.suggest(s, chain=FakeChain(["not json at all", "still not json"]), now=NOW)
     assert "labelled 0" in msg and "1 left" in msg and "ai_relevance" not in s.data["items"]["a"]
 
     class OldDb:
