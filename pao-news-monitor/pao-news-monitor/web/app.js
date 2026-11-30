@@ -135,6 +135,13 @@
       const { error } = await db.from("items").update(patch).eq("id", id);
       if (error) throw error;
     },
+    async updateMany(ids, patch) {   // the same change to many items (chunked so the request stays small)
+      if (DEMO) return;
+      for (let i = 0; i < ids.length; i += 50) {
+        const { error } = await db.from("items").update(patch).in("id", ids.slice(i, i + 50));
+        if (error) throw error;
+      }
+    },
     async remove(id, on) {
       if (DEMO) return;
       const { error } = await db.rpc("remove_item", { item_id: id, remove: on });
@@ -454,6 +461,7 @@
   }
 
   // one article: a compact row (meta line, title, relevance pill); the open one also shows its details
+  const suggested = (it) => !it.relevance && !!RELEVANCE_LABEL[it.ai_relevance];   // unrated, with an AI suggestion to accept
   const REL_PILL = { high: "High", medium: "Medium", low: "Low", none: "No relevance" };
   function artHtml(it) {
     const open = it.id === state.selItem, ro = can("tag_items") ? "" : " disabled";
@@ -467,7 +475,7 @@
         <div class="art-main" data-pick="${esc(it.id)}">
           <button type="button" class="art-meta" data-pick="${esc(it.id)}" data-fk="pick:${esc(it.id)}" aria-expanded="${open}">${meta}</button>
           ${it.url ? `<a class="art-title" href="${esc(it.url)}" target="_blank" rel="noopener" title="Open the original article">${esc(shownTitle(it))}</a>` : `<span class="art-title">${esc(shownTitle(it))}</span>`}</div>
-        ${pill}
+        <div class="art-side">${suggested(it) && can("tag_items") ? `<button type="button" class="art-accept" data-accept="${esc(it.id)}" data-fk="acc:${esc(it.id)}" title="Accept the AI's suggestion: ${esc(RELEVANCE_LABEL[ai])}" aria-label="Accept the AI's suggestion: ${esc(RELEVANCE_LABEL[ai])}"><svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Accept</span></button>` : ""}${pill}</div>
         <button type="button" class="art-chev" data-pick="${esc(it.id)}" tabindex="-1" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>${open ? artBody(it, ro) : ""}</li>`;
   }
@@ -564,7 +572,8 @@
           const on = f.status === val || (val === "hide_not" && f.status === "all");
           return `<button type="button" data-seg="${val}" aria-pressed="${on}">${label} <span class="tab-n">${tot[key]}</span></button>`;
         }).join("")}</div>
-        <label class="sort">Sort <select class="sort-pick" aria-label="Sort"><option value="new"${state.sort === "old" ? "" : " selected"}>Newest</option><option value="old"${state.sort === "old" ? " selected" : ""}>Oldest</option></select></label></div>`;
+        <div class="bar-right">${can("tag_items") && !removedView && pool.some(suggested) ? `<button type="button" class="btn small accept-all" data-accept-all title="Accept the AI's suggestion on every article below that still needs review"><svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 12.5 4.5 4.5L16 7.5M11 15.5l1.5 1.5L21.5 7.5"/></svg><span>Accept all (${pool.filter(suggested).length})</span></button>` : ""}
+        <label class="sort">Sort <select class="sort-pick" aria-label="Sort"><option value="new"${state.sort === "old" ? "" : " selected"}>Newest</option><option value="old"${state.sort === "old" ? " selected" : ""}>Oldest</option></select></label></div></div>`;
     const empty = f.status === "unreviewed" ? "Everything here has been reviewed." : "Nothing found for these filters. Try a longer date range.";
     return `<section class="feed" aria-label="Articles">${head}${bar}
       <div class="feed-list">${n ? feedRows(sel, pool) : `<p class="empty-note">${empty}</p>`}
@@ -585,6 +594,44 @@
     if (focus || toggle) $(`#main .art-meta[data-pick="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
   }
   // rate an article; with `advance`, the first rating opens the next article still to review (keyboard and "Accept")
+  // "Accept all": the AI's suggestion becomes the rating for every article in the list that is still unrated.
+  // It asks first, showing how many of each rating it is about to apply.
+  let acceptIds = [];
+  function openAcceptAll() {
+    if (!can("tag_items")) return;
+    const ids = new Set($$("#main .art").map((el) => el.dataset.id));
+    acceptIds = state.items.filter((it) => ids.has(it.id) && suggested(it)).map((it) => it.id);
+    if (!acceptIds.length) return;
+    const by = {};
+    for (const id of acceptIds) { const v = state.items.find((i) => i.id === id).ai_relevance; by[v] = (by[v] || 0) + 1; }
+    const sel = state.paos.find((p) => p.id === state.selPao);
+    $("#accept-all-text").textContent = `${acceptIds.length} article${acceptIds.length === 1 ? "" : "s"} in ${sel ? paoLabel(sel) : "All PAOs"} will be rated as the AI suggests: `
+      + Object.keys(RELEVANCE_LABEL).filter((k) => by[k]).map((k) => `${by[k]} ${RELEVANCE_LABEL[k]}`).join(", ") + ". They count as reviewed by you, and you can change any of them afterwards.";
+    $("#accept-all-go").textContent = `Accept ${acceptIds.length}`;
+    $("#accept-all-dialog").showModal();
+  }
+  async function acceptAll() {
+    const items = acceptIds.map((id) => state.items.find((i) => i.id === id)).filter((it) => it && suggested(it));
+    acceptIds = [];
+    if (!items.length) return;
+    const stamp = { reviewed_by: state.user?.email || null, reviewed_at: new Date().toISOString() };
+    const before = items.map((it) => ({ it, relevance: it.relevance, reviewed_by: it.reviewed_by, reviewed_at: it.reviewed_at }));
+    for (const it of items) Object.assign(it, { relevance: it.ai_relevance }, stamp);
+    render();
+    const groups = {};
+    for (const it of items) (groups[it.relevance] ||= []).push(it.id);
+    let failed = 0;
+    for (const [value, ids] of Object.entries(groups)) {
+      try { await api.updateMany(ids, { relevance: value, ...stamp }); }
+      catch (e) {
+        failed += ids.length;
+        for (const b of before) if (ids.includes(b.it.id)) Object.assign(b.it, { relevance: b.relevance, reviewed_by: b.reviewed_by, reviewed_at: b.reviewed_at });
+      }
+    }
+    render();
+    toast(failed ? `Couldn't save ${failed} of ${items.length} - they are back to "to review"` : `Accepted the AI's suggestion on ${items.length} article${items.length === 1 ? "" : "s"}`, !!failed);
+  }
+
   function rate(id, value, { advance = false } = {}) {
     const it = state.items.find((i) => i.id === id);
     if (!it || !can("tag_items")) return;
@@ -998,6 +1045,7 @@
     // the less-used filters sit behind one button
     const setFilters = (open) => { $("#filters-more").hidden = !open; $("#filters-toggle").setAttribute("aria-expanded", String(open)); };
     $("#filters-toggle").addEventListener("click", () => setFilters($("#filters-more").hidden));
+    $("#accept-all-dialog").addEventListener("close", (e) => { if (e.target.returnValue === "go") acceptAll(); e.target.returnValue = ""; });
     $("#translate-all").addEventListener("click", () => {
       state.translateAll = !state.translateAll;
       if (!state.translateAll) showingOriginal.clear();
@@ -1022,8 +1070,9 @@
       if (row) return pick(row.dataset.pick, { toggle: true });
       const seg = e.target.closest("[data-seg]");
       if (seg) { $("#f-status").value = seg.dataset.seg; state.selItem = ""; saveFilters(); return render(); }
+      if (e.target.closest("[data-accept-all]")) return openAcceptAll();
       const acc = e.target.closest("[data-accept]");
-      if (acc) { const it = state.items.find((i) => i.id === acc.dataset.accept); return it && rate(it.id, it.ai_relevance, { advance: true }); }
+      if (acc) { const it = state.items.find((i) => i.id === acc.dataset.accept); return it && rate(it.id, it.ai_relevance, { advance: it.id === state.selItem }); }
       const add = e.target.closest("[data-add]");
       if (add) return openAdd(add.dataset.add);
       const rm = e.target.closest("[data-remove]");
