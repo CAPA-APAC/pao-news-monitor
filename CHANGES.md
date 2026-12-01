@@ -2,6 +2,11 @@
 
 Plain-language log of what changed and why, for anyone who isn't reading the code. One entry per fix or feature, newest first. See the User Guide for how to use each thing; see `_bmad-output/.../addendum.md` for technical detail.
 
+## 2026-12-01 — Projects calendar: one bar for a crowded day
+- When the same kind of date falls on the same days for several projects of one standard setter, the calendar shows **one bar** instead of one per project. The IAASB board meeting (7-10 Dec 2026) is listed once for each of its 10 projects, so it filled the month with ten bars; it is now a single "IAASB - Meeting - 10 standards".
+- Click the bar to see the projects it stands for, then click one to open its own date and link. The "Coming up" list and the day view fold the same way.
+- Three or more matching dates are folded; fewer are shown as before. Nothing in the database changes, and nothing is hidden: every date is still on its project in "By standard".
+
 ## 2026-11-30 — The same story from many outlets is saved once
 - **The problem:** an article is saved by its link, so one piece of news printed by ten outlets (for example CA Prasanna Kumar D joining the IFAC Board) became ten articles. Removing or rating one did nothing about the others, or about the next ones to arrive.
 - **Now, before saving:** each new article is compared with what that organisation already has from the last 30 days - including articles you removed or rated No relevance - and with the other new articles in the same run. If it is the same story, it is not saved. Same story = the headline words overlap closely, or both name the same person and share two more words (like IFAC and board).

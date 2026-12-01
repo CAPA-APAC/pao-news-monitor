@@ -95,6 +95,35 @@
     return { bars, lanes: laneEnd.length, points };
   }
 
+  // ---------- one bar for a crowd ----------
+  /**
+   * The same kind of date on the same days for the same standard setter, from `min` standards or more (the IAASB board
+   * meeting, listed once per project), becomes ONE entry so it doesn't take twenty rows on the calendar.
+   * The entry has `grouped` (the dates it stands for) and an id starting "grp:". Anything else passes through unchanged.
+   */
+  function groupEvents(events, projects, min = 3) {
+    const byId = new Map(projects.map((p) => [p.id, p]));
+    const groups = new Map();
+    for (const e of events) {
+      const p = byId.get(e.project_id);
+      const key = `${p ? p.pao_id : ""}|${e.type}|${e.start_date}|${e.end_date || ""}`;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(e);
+    }
+    const out = [], done = new Set();
+    for (const e of events) {
+      const p = byId.get(e.project_id);
+      const key = `${p ? p.pao_id : ""}|${e.type}|${e.start_date}|${e.end_date || ""}`;
+      const list = groups.get(key);
+      if (list.length < min) { out.push(e); continue; }
+      if (done.has(key)) continue;
+      done.add(key);
+      out.push({ id: `grp:${key}`, grouped: list, pao_id: p ? p.pao_id : "", project_id: e.project_id, type: e.type,
+        start_date: e.start_date, end_date: e.end_date || null, title: null });
+    }
+    return out;
+  }
+
   // ---------- filters and lists ----------
   /** events of the standards that pass the filters: { paos:Set (empty = all), project:id|"", types:Set (empty = all) } */
   function visible(events, projects, f = {}) {
@@ -160,7 +189,7 @@
   }
 
   const api = { TYPES, TYPE, BASE, typeOf, ymd, addDays, diffDays, weekday, endOf, isPeriod, fmtDay, fmtRange, monthTitle, relative,
-    monthWeeks, layoutWeek, visible, upcoming, stageLine, summary, newId, byStart };
+    monthWeeks, layoutWeek, groupEvents, visible, upcoming, stageLine, summary, newId, byStart };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else window.StdLogic = api;
 })();
