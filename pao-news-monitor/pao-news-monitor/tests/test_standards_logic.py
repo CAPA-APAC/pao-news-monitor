@@ -106,3 +106,22 @@ def test_upcoming_puts_open_periods_first_then_what_starts_next():
 def test_dates_are_never_shifted_by_time_zones():
     assert run_js("console.log(JSON.stringify([L.addDays('2026-03-29', 1), L.addDays('2026-12-31', 1), L.diffDays('2026-11-01', '2026-12-01'), L.fmtRange('2026-11-03', '2026-12-12'), L.fmtRange('2026-12-20', '2027-01-15')]))") == [
         "2026-03-30", "2027-01-01", 30, "3 Nov – 12 Dec 2026", "20 Dec 2026 – 15 Jan 2027"]
+
+
+def test_a_crowd_of_the_same_date_becomes_one_entry():
+    projects = [{"id": f"p{i}", "pao_id": "iaasb"} for i in range(5)] + [{"id": "x", "pao_id": "iesba"}]
+    events = [ev(i, "meeting", "2026-12-07", "2026-12-10", f"p{i}") for i in range(5)]
+    events += [ev(9, "meeting", "2026-12-07", "2026-12-10", "x"), ev(10, "exposure_draft", "2026-12-15", None, "p0")]
+    out = run_js("console.log(JSON.stringify(L.groupEvents(D.events, D.projects)))", events=events, projects=projects)
+    crowd = [e for e in out if e.get("grouped")]
+    assert len(crowd) == 1 and crowd[0]["id"].startswith("grp:") and len(crowd[0]["grouped"]) == 5 and crowd[0]["pao_id"] == "iaasb"
+    assert crowd[0]["start_date"] == "2026-12-07" and crowd[0]["end_date"] == "2026-12-10"
+    assert sorted(e["id"] for e in out if not e.get("grouped")) == [9, 10]          # one meeting of another setter, one other date: left alone
+
+
+def test_a_crowd_takes_one_lane_on_the_calendar():
+    projects = [{"id": f"p{i}", "pao_id": "iaasb"} for i in range(20)]
+    events = [ev(i, "meeting", "2026-12-07", "2026-12-10", f"p{i}") for i in range(20)]
+    lanes = run_js("const g = L.groupEvents(D.events, D.projects); console.log(JSON.stringify([L.layoutWeek(L.monthWeeks(2026, 11)[1], g).lanes, L.layoutWeek(L.monthWeeks(2026, 11)[1], D.events).lanes]))",
+                   events=events, projects=projects)
+    assert lanes == [1, 20]

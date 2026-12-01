@@ -108,15 +108,19 @@
 
   // ---------- calendar ----------
   const evLabel = (ev) => {
+    if (ev.grouped) return `${L.typeOf(ev.type).label}: ${abbr(ev.pao_id)}, ${ev.grouped.length} standards, ${L.fmtRange(ev.start_date, ev.end_date)}. Press to see them`;
     const p = projectOf(ev.project_id);
     return `${L.typeOf(ev.type).label}${ev.title ? ` (${ev.title})` : ""}: ${p ? `${abbr(p.pao_id)}, ${p.title}` : ""}, ${L.fmtRange(ev.start_date, ev.end_date)}${ev.source === "email" ? ", read from an email, not checked yet" : ""}`;
   };
+  // the words on a bar, a pill or a list row: a crowd of the same date reads "IAASB · Meeting · 9 standards"
+  const crowdText = (ev) => `${abbr(ev.pao_id)} · ${ev.title || L.typeOf(ev.type).short} · ${ev.grouped.length} standards`;
   function chip(ev, cls, style, text) {
     return `<button type="button" class="std-ev t-${ev.type} ${cls}${ev.source === "email" ? " auto" : ""}" data-ev="${ev.id}" style="${style}" title="${esc(evLabel(ev))}" aria-label="${esc(evLabel(ev))}">${icon(ev.type, 12)}<span class="std-ev-t">${esc(text)}</span></button>`;
   }
 
   function renderCalendar() {
-    const { y, m } = S.month, t = today(), evs = filtered();
+    const { y, m } = S.month, t = today(), all = filtered(), evs = L.groupEvents(all, S.projects);
+    S.crowds = new Map(evs.filter((e) => e.grouped).map((e) => [e.id, e]));
     $("#std-month").textContent = L.monthTitle(y, m);
     const head = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => `<span class="std-wd">${d}</span>`).join("");
     const weeks = L.monthWeeks(y, m).map((days) => {
@@ -124,20 +128,20 @@
       const rows = `auto ${"22px ".repeat(w.lanes)}minmax(44px, auto)`;
       const bg = days.map((d) => `<span class="std-cell${d === t ? " today" : ""}${Number(d.slice(5, 7)) - 1 !== m ? " out" : ""}"></span>`).join("");
       const nums = days.map((d, i) => {
-        const n = evs.filter((e) => e.start_date <= d && L.endOf(e) >= d).length;
+        const n = all.filter((e) => e.start_date <= d && L.endOf(e) >= d).length;
         return `<button type="button" class="std-daynum${d === t ? " today" : ""}${Number(d.slice(5, 7)) - 1 !== m ? " out" : ""}" data-day="${d}" style="grid-column:${i + 1};grid-row:1" aria-label="${esc(L.fmtDay(d))}, ${n} date${n === 1 ? "" : "s"}">${Number(d.slice(8))}${d.endsWith("-01") ? ` <span class="std-mon">${L.fmtDay(d, false).split(" ")[1]}</span>` : ""}</button>`;
       }).join("");
       const bars = w.bars.map((b) => {
         const p = projectOf(b.ev.project_id);
-        return chip(b.ev, `bar${b.fromPrev ? " from-prev" : ""}${b.toNext ? " to-next" : ""}`, `grid-column:${b.col + 1} / span ${b.span};grid-row:${2 + b.lane}`,
-          `${abbr(p?.pao_id)} · ${p?.title || ""} · ${L.typeOf(b.ev.type).short}`);
+        return chip(b.ev, `bar${b.fromPrev ? " from-prev" : ""}${b.toNext ? " to-next" : ""}${b.ev.grouped ? " crowd" : ""}`, `grid-column:${b.col + 1} / span ${b.span};grid-row:${2 + b.lane}`,
+          b.ev.grouped ? crowdText(b.ev) : `${abbr(p?.pao_id)} · ${p?.title || ""} · ${L.typeOf(b.ev.type).short}`);
       }).join("");
       const points = w.points.map((list, i) => {
         if (!list.length) return "";
         const more = list.length - MAX_PER_DAY;
         return `<div class="std-points" style="grid-column:${i + 1};grid-row:${2 + w.lanes}">${list.slice(0, MAX_PER_DAY).map((ev) => {
           const p = projectOf(ev.project_id);
-          return chip(ev, "pt", "", `${abbr(p?.pao_id)} · ${ev.title || L.typeOf(ev.type).short}`);
+          return chip(ev, `pt${ev.grouped ? " crowd" : ""}`, "", ev.grouped ? crowdText(ev) : `${abbr(p?.pao_id)} · ${ev.title || L.typeOf(ev.type).short}`);
         }).join("")}${more > 0 ? `<button type="button" class="std-more" data-day="${days[i]}">+${more} more</button>` : ""}</div>`;
       }).join("");
       return `<div class="std-week" style="grid-template-rows:${rows}"><div class="std-week-bg" aria-hidden="true">${bg}</div>${nums}${bars}${points}</div>`;
@@ -149,7 +153,8 @@
       const p = projectOf(ev.project_id), open = L.isPeriod(ev) && ev.start_date <= t;
       return `<li><button type="button" class="std-up" data-ev="${ev.id}">
         <span class="std-dot t-${ev.type}">${icon(ev.type, 13)}</span>
-        <span class="std-up-main"><b>${esc(abbr(p?.pao_id))}</b> · ${esc(p?.title || "")}<span class="muted small"> — ${esc(L.typeOf(ev.type).label)}${ev.title ? ` · ${esc(ev.title)}` : ""}</span></span>
+        <span class="std-up-main">${ev.grouped ? `<b>${esc(abbr(ev.pao_id))}</b> · ${esc(L.typeOf(ev.type).label)}<span class="muted small"> — ${ev.grouped.length} standards</span>`
+          : `<b>${esc(abbr(p?.pao_id))}</b> · ${esc(p?.title || "")}<span class="muted small"> — ${esc(L.typeOf(ev.type).label)}${ev.title ? ` · ${esc(ev.title)}` : ""}</span>`}</span>
         <span class="std-up-when small">${esc(L.fmtRange(ev.start_date, ev.end_date))}<span class="muted"> · ${open ? `closes ${esc(L.relative(L.endOf(ev), t))}` : esc(L.relative(ev.start_date, t))}</span></span></button></li>`;
     }).join("") : `<li class="muted small">${S.events.length ? "Nothing coming up with these filters." : "No dates yet. Add a standard, then its dates - or they appear here as emails from the standard setters are read."}</li>`;
   }
@@ -222,7 +227,19 @@
 
   // ---------- dialogs ----------
   const who = (p) => abbr(p.pao_id);
+  // the standards behind one crowded bar, each opening its own date
+  function crowd(id) {
+    const g = S.crowds?.get(id); if (!g) return;
+    $("#std-detail").innerHTML = `<h2><span class="std-dot t-${g.type}">${icon(g.type, 16)}</span> ${esc(abbr(g.pao_id))} · ${esc(L.typeOf(g.type).label)}</h2>
+      <p class="muted">${esc(L.fmtRange(g.start_date, g.end_date))} · ${g.grouped.length} standards</p>
+      <ul class="std-daylist">${g.grouped.map((ev) => { const p = projectOf(ev.project_id);
+        return `<li><button type="button" class="std-up" data-ev="${ev.id}"><span class="std-dot t-${ev.type}">${icon(ev.type, 13)}</span>
+          <span class="std-up-main"><b>${esc(p?.title || "")}</b>${ev.title ? `<span class="muted small"> — ${esc(ev.title.replace(/^[^:]*:\s*/, ""))}</span>` : ""}</span></button></li>`; }).join("")}</ul>
+      <div class="dialog-actions"><button class="btn primary" type="button" data-close>Close</button></div>`;
+    openDialog("#std-detail-dialog");
+  }
   function detail(evId) {
+    if (String(evId).startsWith("grp:")) return crowd(String(evId));
     const ev = S.events.find((e) => String(e.id) === String(evId)); if (!ev) return;
     const p = projectOf(ev.project_id), ty = L.typeOf(ev.type);
     const by = ev.source === "email" ? `Read from an email by the daily collection. Please check the date.` : `Added by ${esc(ev.created_by || "a team member")}`;

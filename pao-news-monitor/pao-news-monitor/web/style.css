@@ -759,6 +759,7 @@ dialog.zoom img { display: block; max-width: 100%; max-height: calc(100vh - 120p
 .std-ev.bar { height: 20px; }
 .std-ev.bar.from-prev { margin-left: 0; border-left-width: 1px; border-top-left-radius: 0; border-bottom-left-radius: 0; }
 .std-ev.bar.to-next { margin-right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.std-ev.crowd .std-ev-t { font-weight: 600; }
 .std-ev.auto { border-top-style: dashed; border-right-style: dashed; border-bottom-style: dashed; }
 .std-points { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; padding-bottom: 3px; }
 .std-points .std-ev { margin: 0 3px; }
