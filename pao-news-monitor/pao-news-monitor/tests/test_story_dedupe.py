@@ -74,3 +74,33 @@ def test_a_failing_database_never_stops_the_run():
             raise RuntimeError("boom")
     res = result([item(0, TITLES[0]), item(1, TITLES[1])])
     assert stories.drop_repeats(Broken(), [res]) == 0 and len(res.items) == 2
+
+
+# one press release (KICPA gives exam takers free AI tools) printed by many Korean outlets, stored in Korean
+KOREAN = [
+    "한국공인회계사회, 예비 회계사·수험생에 AI 도구 무료 제공",
+    "공인회계사회 회계·세무 AI 교육 확대…수험생에 AI 도구 무료 지원",
+    "한국공인회계사회, 회계·세무 자격시험 응시자에 AI 도구 무료 제공",
+    "한공회, 자체 개발 AI 서비스 이용 범위 확대",
+    "한국공인회계사회 수험생 AI 도구 무료 제공 시작",
+]
+
+
+def test_korean_copies_of_one_story_are_kept_once(tmp_path):
+    res = result([item(i, t, pao="kicpa") for i, t in enumerate(KOREAN)], "kicpa")
+    assert stories.drop_repeats(JsonStore(tmp_path / "s.json"), [res]) == 3
+    assert [i.id for i in res.items] == ["kicpa-0", "kicpa-3"]     # the shorter AI-services headline is a different angle
+
+
+def test_different_korean_stories_are_all_kept(tmp_path):
+    res = result([item(0, KOREAN[0], pao="kicpa"), item(1, "한국공인회계사회, 신임 회장 선출…임기 3년 시작", pao="kicpa"),
+                  item(2, "한국공인회계사회 회계감사기준 개정안 공청회 개최", pao="kicpa"),
+                  item(3, "한국공인회계사회, 지속가능성 공시 기준 세미나 개최", pao="kicpa")], "kicpa")
+    assert stories.drop_repeats(JsonStore(tmp_path / "s.json"), [res]) == 0
+
+
+def test_japanese_copies_are_kept_once(tmp_path):
+    res = result([item(0, "日本公認会計士協会、会計士試験の受験者にAIツールを無料提供", pao="jicpa"),
+                  item(1, "公認会計士協会が試験受験者へAIツール無料提供を開始", pao="jicpa"),
+                  item(2, "日本公認会計士協会 新会長に就任 任期3年", pao="jicpa")], "jicpa")
+    assert stories.drop_repeats(JsonStore(tmp_path / "s.json"), [res]) == 1

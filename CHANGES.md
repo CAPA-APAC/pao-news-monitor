@@ -2,6 +2,12 @@
 
 Plain-language log of what changed and why, for anyone who isn't reading the code. One entry per fix or feature, newest first. See the User Guide for how to use each thing; see `_bmad-output/.../addendum.md` for technical detail.
 
+## 2026-12-03 — Same story in Korean, Japanese or Chinese is saved once too
+- **The problem:** KICPA's "free AI tools for exam takers" story showed up about 27 times from different Korean outlets. The repeat-story check only compared Latin letters, and a Korean headline has none (the English you read is your browser's translation of a headline stored in Korean), so it found nothing in common and kept every copy.
+- **Now:** Korean, Japanese and Chinese headlines are compared on their own words. For Korean, a word with a particle ("도구를") counts as the word ("도구"). For Japanese and Chinese, character pairs are compared and the organisation's name (the run every headline of that organisation shares) is not counted, so two different stories from one organisation stay separate.
+- **Select repeats** in News works on these headlines as well, so the copies already in your list can be cleared in one go (the best one in each group, the one you rated highest or else the newest, is left alone; High and Medium ratings are never ticked).
+- Headlines are matched by words, so a story reworded heavily by one outlet can still slip through. Use Select repeats for those.
+
 ## 2026-12-01 — Projects calendar: one bar for a crowded day
 - When the same kind of date falls on the same days for several projects of one standard setter, the calendar shows **one bar** instead of one per project. The IAASB board meeting (7-10 Dec 2026) is listed once for each of its 10 projects, so it filled the month with ten bars; it is now a single "IAASB - Meeting - 10 standards".
 - Click the bar to see the projects it stands for, then click one to open its own date and link. The "Coming up" list and the day view fold the same way.
