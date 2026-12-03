@@ -52,9 +52,9 @@ class Job:
 
 JOBS = {
     "collect": Job("collect", ("-m", "collector"), 45 * 60, at=(5, 37),
-                   wants=("GMAIL_ADDRESS", "GMAIL_APP_PASSWORD", "GEMINI_API_KEY", "GROQ_API_KEY", "OPENROUTER_API_KEY", "CF_AI_TOKEN")),
+                   wants=("GMAIL_ADDRESS", "GMAIL_APP_PASSWORD", "GEMINI_API_KEY", "GROQ_API_KEY", "NVIDIA_API_KEY", "OPENROUTER_API_KEY", "CF_AI_TOKEN")),
     "brief": Job("brief", ("-m", "collector.brief", "--days", "1"), 30 * 60, at=(12, 3),
-                 wants=("GEMINI_API_KEY", "GROQ_API_KEY", "OPENROUTER_API_KEY", "CF_AI_TOKEN")),
+                 wants=("GEMINI_API_KEY", "GROQ_API_KEY", "NVIDIA_API_KEY", "OPENROUTER_API_KEY", "CF_AI_TOKEN")),
     "send": Job("send", ("-m", "collector.send_brief"), 10 * 60, every=10 * 60,
                 needs=("SUPABASE_URL", "SUPABASE_SERVICE_KEY", "GMAIL_ADDRESS", "GMAIL_APP_PASSWORD")),
 }
@@ -81,7 +81,7 @@ def read_env_file(path: Path) -> dict:
 def problems(env: dict) -> tuple[list, list]:
     """(missing required keys per job, missing optional keys). Names only - never values."""
     errors, warnings = [], []
-    ai = ("GEMINI_API_KEY", "GROQ_API_KEY", "OPENROUTER_API_KEY", "CF_AI_TOKEN")
+    ai = ("GEMINI_API_KEY", "GROQ_API_KEY", "NVIDIA_API_KEY", "OPENROUTER_API_KEY", "CF_AI_TOKEN")
     for job in JOBS.values():
         missing = [k for k in job.needs if not env.get(k)]
         if missing:

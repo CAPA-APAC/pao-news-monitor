@@ -5,7 +5,8 @@ Order (each step only if its key is available as a repository secret):
   1. Google Gemini (free tier)              - GEMINI_API_KEY
   2. Groq (free plan)                       - GROQ_API_KEY
   3. Cloudflare Workers AI (free allowance) - CF_ACCOUNT_ID + CF_AI_TOKEN
-  4. OpenRouter free models (last resort)   - OPENROUTER_API_KEY
+  4. NVIDIA NIM (free developer access)     - NVIDIA_API_KEY
+  5. OpenRouter free models (last resort)   - OPENROUTER_API_KEY
 (GitHub Models was retired by GitHub on 30 July 2026; "github:" entries only work if
  put back via AI_MODELS_* for a compatible endpoint.)
 If all fail, callers fall back to a no-AI result (e.g. a plain list).
@@ -27,16 +28,19 @@ GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/compl
 CF_URL = "https://api.cloudflare.com/client/v4/accounts/{account}/ai/v1/chat/completions"
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
+NVIDIA_URL = "https://integrate.api.nvidia.com/v1/chat/completions"
 
 # "fast" = tagging many items (cheap models, bigger free quotas); "smart" = writing the brief
 DEFAULT_CHAINS = {
     "fast": ["gemini:gemini-3.5-flash-lite", "gemini:gemini-3.1-flash-lite", "gemini:gemini-3.8-flash", "gemini:gemini-flash-latest",
              "groq:openai/gpt-oss-120b", "groq:qwen/qwen3.8-27b",
              "cloudflare:@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+             "nvidia:meta/llama-3.3-70b-instruct",
              "openrouter:nvidia/nemotron-3-super-120b-a12b:free", "openrouter:nvidia/nemotron-3.5-lightning:free"],
     "smart": ["gemini:gemini-3.8-flash", "gemini:gemini-3.6-flash", "gemini:gemini-flash-latest",
               "groq:openai/gpt-oss-120b", "groq:qwen/qwen3.8-27b",
               "cloudflare:@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+              "nvidia:meta/llama-3.3-70b-instruct",
               "openrouter:nvidia/nemotron-3-super-120b-a12b:free", "openrouter:nvidia/nemotron-3.5-lightning:free"],
 }
 
@@ -84,6 +88,8 @@ class Chain:
             return CF_URL.format(account=e["CF_ACCOUNT_ID"]), e["CF_AI_TOKEN"], model
         if provider == "groq" and e.get("GROQ_API_KEY"):
             return GROQ_URL, e["GROQ_API_KEY"], model
+        if provider == "nvidia" and e.get("NVIDIA_API_KEY"):
+            return NVIDIA_URL, e["NVIDIA_API_KEY"], model
         if provider == "openrouter" and e.get("OPENROUTER_API_KEY"):
             return OPENROUTER_URL, e["OPENROUTER_API_KEY"], model
         return None

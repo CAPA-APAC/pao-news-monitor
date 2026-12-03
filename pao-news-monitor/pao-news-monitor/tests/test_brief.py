@@ -183,10 +183,10 @@ def test_unreadable_200_skips_model():
 
 
 def test_default_chain_uses_free_providers_with_keys():
-    c = ai.Chain(env={"GEMINI_API_KEY": "g", "GROQ_API_KEY": "q", "CF_ACCOUNT_ID": "a", "CF_AI_TOKEN": "t", "OPENROUTER_API_KEY": "o"})
+    c = ai.Chain(env={"GEMINI_API_KEY": "g", "GROQ_API_KEY": "q", "CF_ACCOUNT_ID": "a", "CF_AI_TOKEN": "t", "NVIDIA_API_KEY": "n", "OPENROUTER_API_KEY": "o"})
     order = [s.split(":")[0] for s, *_ in c.chain("smart")]
     firsts = [p for i, p in enumerate(order) if p not in order[:i]]
-    assert firsts == ["gemini", "groq", "cloudflare", "openrouter"]     # OpenRouter is the last resort
+    assert firsts == ["gemini", "groq", "cloudflare", "nvidia", "openrouter"]     # OpenRouter is the last resort
     assert "github" not in order
 
 

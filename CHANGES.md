@@ -7,6 +7,7 @@ Plain-language log of what changed and why, for anyone who isn't reading the cod
 - **Now, after each collection,** the AI reads each organisation's headlines from the last 30 days (including ones you removed) and groups the ones that report the same specific story. The extra copies are hidden: they go to **Removed**, marked "by AI repeat check". Bring any back with Filters > Show: Removed > Restore. The same link is never checked again.
 - **What it never touches:** anything you rated (High, Medium, Low or No relevance) or reviewed. It keeps the best copy (highest AI relevance, then the newest). If you already removed a copy of a story, or rated it No relevance, the other copies go too, so the story does not come back.
 - It only looks at organisations with something new in the last 3 days, ignores emails and leadership / contact notices, and does nothing when no AI model answers. The Collect summary shows "AI repeat check: looked at N organisation(s), hid N repeat(s)".
+- **A fifth AI fallback:** NVIDIA NIM (free developer key, secret `NVIDIA_API_KEY`) now sits after Cloudflare and before OpenRouter, for days when the other free quotas run out. Without the secret nothing changes.
 - Different developments of one matter (a consultation opening, then its results) and different stories about the same organisation are meant to stay separate. If it hides something it should not have, restore it and tell us the headlines.
 
 ## 2026-12-03 — Same story in Korean, Japanese or Chinese is saved once too
