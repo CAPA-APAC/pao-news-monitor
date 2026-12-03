@@ -23,7 +23,42 @@
     return out;
   }
 
+  // Korean / Japanese / Chinese headlines have no Latin words, so they are compared on their own words (same rules as
+  // collector/stories.py: a Korean word with a particle counts as the word; Japanese / Chinese use character pairs and
+  // ignore the longest run the two have in common, usually the organisation's name).
+  const HANGUL = /[\uac00-\ud7af]{2,}|[A-Za-z0-9]{2,}/g, IDEO = /[\u3040-\u30ff\u3400-\u9fff]{2,}/g, CJK_CHAR = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/g;
+  const hasCjk = (t) => (String(t || "").match(CJK_CHAR) || []).length >= 2;
+  function cjkTokens(t) {
+    const text = String(t || ""), out = new Set((text.match(HANGUL) || []).map((w) => w.toLowerCase()));
+    for (const run of text.match(IDEO) || []) for (let i = 0; i < run.length - 1; i++) out.add(run.slice(i, i + 2));
+    return out;
+  }
+  function longestCommon(a, b) {          // [start in a, start in b, length]
+    let best = [0, 0, 0], prev = new Array(b.length + 1).fill(0);
+    for (let i = 1; i <= a.length; i++) {
+      const cur = new Array(b.length + 1).fill(0);
+      for (let j = 1; j <= b.length; j++) if (a[i - 1] === b[j - 1]) { cur[j] = prev[j - 1] + 1; if (cur[j] > best[2]) best = [i - cur[j], j - cur[j], cur[j]]; }
+      prev = cur;
+    }
+    return best;
+  }
+  function sameCjk(a, b) {
+    a = String(a || ""); b = String(b || "");
+    const ideo = /[\u3040-\u30ff\u3400-\u9fff]{2,}/.test(a) && /[\u3040-\u30ff\u3400-\u9fff]{2,}/.test(b);
+    if (ideo) {
+      const [i, j, n] = longestCommon(a, b);
+      if (n >= 4) { a = a.slice(0, i) + " " + a.slice(i + n); b = b.slice(0, j) + " " + b.slice(j + n); }
+    }
+    let wa = [...cjkTokens(a)], wb = [...cjkTokens(b)];
+    if (wa.length > wb.length) [wa, wb] = [wb, wa];
+    if (wa.length < 4) return false;
+    const close = (x, y) => x === y || (Math.min(x.length, y.length) >= 2 && (x.startsWith(y) || y.startsWith(x)));
+    const hits = wa.filter((x) => wb.some((y) => close(x, y))).length;
+    return ideo ? hits >= 5 && hits / wa.length >= 0.4 : hits >= 3 && hits / wa.length >= 0.5;
+  }
+
   function same(a, b) {
+    if (hasCjk(a) && hasCjk(b)) return sameCjk(a, b);
     const wa = new Set(words(a)), wb = new Set(words(b));
     const [s, l] = wa.size <= wb.size ? [wa, wb] : [wb, wa];
     const hits = [...s].filter((w) => l.has(w)).length;
