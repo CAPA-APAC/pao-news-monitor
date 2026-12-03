@@ -2,6 +2,13 @@
 
 Plain-language log of what changed and why, for anyone who isn't reading the code. One entry per fix or feature, newest first. See the User Guide for how to use each thing; see `_bmad-output/.../addendum.md` for technical detail.
 
+## 2026-12-03 — The AI hides repeats of the same story
+- **Why:** comparing headline words misses a lot. Outlets reword headlines, add a quote or print them in another language, and the same story kept coming back (KICPA's free AI tools for exam takers, 27 times).
+- **Now, after each collection,** the AI reads each organisation's headlines from the last 30 days (including ones you removed) and groups the ones that report the same specific story. The extra copies are hidden: they go to **Removed**, marked "by AI repeat check". Bring any back with Filters > Show: Removed > Restore. The same link is never checked again.
+- **What it never touches:** anything you rated (High, Medium, Low or No relevance) or reviewed. It keeps the best copy (highest AI relevance, then the newest). If you already removed a copy of a story, or rated it No relevance, the other copies go too, so the story does not come back.
+- It only looks at organisations with something new in the last 3 days, ignores emails and leadership / contact notices, and does nothing when no AI model answers. The Collect summary shows "AI repeat check: looked at N organisation(s), hid N repeat(s)".
+- Different developments of one matter (a consultation opening, then its results) and different stories about the same organisation are meant to stay separate. If it hides something it should not have, restore it and tell us the headlines.
+
 ## 2026-12-03 — Same story in Korean, Japanese or Chinese is saved once too
 - **The problem:** KICPA's "free AI tools for exam takers" story showed up about 27 times from different Korean outlets. The repeat-story check only compared Latin letters, and a Korean headline has none (the English you read is your browser's translation of a headline stored in Korean), so it found nothing in common and kept every copy.
 - **Now:** Korean, Japanese and Chinese headlines are compared on their own words. For Korean, a word with a particle ("도구를") counts as the word ("도구"). For Japanese and Chinese, character pairs are compared and the organisation's name (the run every headline of that organisation shares) is not counted, so two different stories from one organisation stay separate.

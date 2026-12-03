@@ -13,7 +13,7 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 
-from . import browser, email_inbox, leaders, news_search, pagewatch, relevance, standards, stories, websites
+from . import ai_repeats, browser, email_inbox, leaders, news_search, pagewatch, relevance, standards, stories, websites
 from .common import PAO, iso, load_paos, log, now_utc
 from .store import get_store
 
@@ -288,6 +288,11 @@ def run(only=None, sources=None, dry_run=False, workers=8):
             log.warning("AI relevance skipped: %s", e)
             ai_note = f"AI relevance: skipped ({type(e).__name__})"
 
+    # the same story told by several outlets, found by the AI: extra copies are hidden (Removed), never fails the run
+    repeats_note = None
+    if not problems and not only:
+        repeats_note = ai_repeats.sweep(store)
+
     # dates in emails from the standard setters -> the Standards tab (supabase/update-23.sql); never fails the run
     standards_note = None
     if not problems and not only and "email" in sources:
@@ -310,6 +315,7 @@ def run(only=None, sources=None, dry_run=False, workers=8):
         "db_update_needed": problems or None,
         "repeats_skipped": repeats,
         "ai_relevance": ai_note,
+        "ai_repeats": repeats_note,
         "leaders": leaders_note,
         "standards": standards_note,
     }
@@ -334,6 +340,8 @@ def write_step_summary(health_rows, summary, rows, inserted):
            f"{summary['errors']} error(s), {summary['warnings']} warning(s)", ""]
     if summary.get("ai_relevance"):
         out += [summary["ai_relevance"], ""]
+    if summary.get("ai_repeats"):
+        out += [summary["ai_repeats"], ""]
     if summary.get("leaders"):
         out += [summary["leaders"], ""]
     if summary.get("db_update_needed"):

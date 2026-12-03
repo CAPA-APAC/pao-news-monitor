@@ -174,6 +174,34 @@ class SupabaseStore:
                 break
         return rows
 
+    def items_for_story_check(self, since_iso):
+        """Items first seen since `since_iso`, removed ones included, with what the AI repeat check needs."""
+        since_iso = quote(since_iso.replace("+00:00", "Z"), safe=":-.TZ")
+        base = "id,pao_id,source,source_name,title,kind,is_baseline,first_seen_at,published_at,relevance,reviewed_by,removed_at,removed_by"
+        minimal = "id,pao_id,source,title,kind,is_baseline,first_seen_at,published_at,relevance,reviewed_by"
+        for cols in (base + ",ai_relevance", base, minimal):
+            rows = []
+            try:
+                for start in range(0, 20000, 1000):
+                    got = self._req("GET", f"/items?select={cols}&first_seen_at=gte.{since_iso}&order=first_seen_at.desc",
+                                    headers={"Range": f"{start}-{start + 999}"}).json()
+                    rows += got
+                    if len(got) < 1000:
+                        break
+                return rows
+            except RuntimeError:
+                if cols == minimal:
+                    raise
+        return rows
+
+    def remove_items(self, ids, by, at):
+        """Hide items (they stay under Filters > Show: Removed and can be restored)."""
+        ids = list(ids)
+        for i in range(0, len(ids), 100):
+            chunk = ",".join(quote(str(x), safe="") for x in ids[i:i + 100])
+            self._req("PATCH", f"/items?id=in.({chunk})", json={"removed_at": at, "removed_by": by},
+                      headers={"Prefer": "return=minimal"})
+
     def existing_ids(self, ids):
         found = set()
         ids = list(ids)
@@ -297,6 +325,15 @@ class JsonStore:
 
     def recent_story_titles(self, since_iso):
         return [dict(r) for r in self.data["items"].values() if (r.get("first_seen_at") or "") >= since_iso]
+
+    def items_for_story_check(self, since_iso):
+        return [dict(r) for r in self.data["items"].values() if (r.get("first_seen_at") or "") >= since_iso]
+
+    def remove_items(self, ids, by, at):
+        for i in ids:
+            if i in self.data["items"]:
+                self.data["items"][i].update(removed_at=at, removed_by=by)
+        self._save()
 
     def schema_problems(self):
         return []
