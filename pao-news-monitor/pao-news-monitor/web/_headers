@@ -1,0 +1,8 @@
+# Security headers for the website (Cloudflare reads this file; it is not served as a page).
+# Kept to settings that cannot break the app. A full script-src policy needs testing on the live site first
+# (Supabase, the Excel and OCR libraries and Google Translate all load from other addresses).
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'

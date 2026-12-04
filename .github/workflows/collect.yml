@@ -22,6 +22,9 @@ defaults:
   run:
     working-directory: pao-news-monitor/pao-news-monitor
 
+permissions:
+  contents: read
+
 jobs:
   collect:
     runs-on: ubuntu-latest

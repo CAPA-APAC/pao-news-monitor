@@ -2,6 +2,14 @@
 
 Plain-language log of what changed and why, for anyone who isn't reading the code. One entry per fix or feature, newest first. See the User Guide for how to use each thing; see `_bmad-output/.../addendum.md` for technical detail.
 
+## 2026-12-04 — Privacy page, opt-out in every recap, and safer logs and headers
+- **Privacy and use of this tool:** a new page (linked from the sign-in screen and the profile menu) saying what personal information is held, who handles it (Supabase, Cloudflare, GitHub, Google, the AI providers), how long it is kept and what people can ask for. It also has a short "using the tool" note for staff.
+- **Every recap now ends with an opt-out line** ("reply with unsubscribe") and carries a List-Unsubscribe header, so Gmail and Outlook show an unsubscribe option. Replies go to the admin who pressed Send; remove the person on Admin > Mailing list.
+- **A failed send no longer puts a recipient's email address in the public run log.** The full error is still saved on the brief for admins.
+- **The website now sends safety headers** (no framing by other sites, no content-type guessing, no camera or microphone). A full script policy is not on yet; it needs testing on the live site first.
+- **Collect** now runs with read-only access to the repository, like Brief and Send.
+- **Licence:** a LICENSE file (all rights reserved by CAPA) is added, so it is clear the code is viewable but not free to reuse. CAPA can swap it for MIT or Apache-2.0 if it wants reuse.
+
 ## 2026-12-03 — The AI hides repeats of the same story
 - **Why:** comparing headline words misses a lot. Outlets reword headlines, add a quote or print them in another language, and the same story kept coming back (KICPA's free AI tools for exam takers, 27 times).
 - **Now, after each collection,** the AI reads each organisation's headlines from the last 30 days (including ones you removed) and groups the ones that report the same specific story. The extra copies are hidden: they go to **Removed**, marked "by AI repeat check". Bring any back with Filters > Show: Removed > Restore. The same link is never checked again.
