@@ -219,3 +219,11 @@ To change what the AI is told about CAPA or how it should reason about collabora
 4. Re-add staff on **Admin > People**, and the mailing list.
 
 If a page or the collector ever says *permission denied for table …*, run `update-13.sql` again - it is safe to repeat.
+
+## Licence, privacy and security
+
+- **Licence:** all rights reserved by CAPA (see `LICENSE` at the top of the repository). It is not open source. To allow reuse, CAPA can replace that file with a licence such as MIT or Apache-2.0.
+- **Privacy and use of the tool:** `web/privacy.html` (linked from the sign-in screen and the profile menu). Update it whenever a service that handles data is added or removed, a new kind of personal data is stored, or the retention rules change.
+- **Brief emails:** every recap carries an opt-out line and a List-Unsubscribe header. Replies go to the admin who pressed Send; when someone replies "unsubscribe", remove them on the Admin tab > Mailing list.
+- **Run logs are public** because the repository is public, so never print email addresses or other personal data in the collector (`send_brief.py` redacts addresses from error messages).
+- **Website headers:** `web/_headers` (clickjacking and content-type protection). A full script policy needs testing on the live site first.

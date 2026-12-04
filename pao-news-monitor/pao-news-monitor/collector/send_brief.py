@@ -21,10 +21,19 @@ from .store import get_store
 SENDER_NAME = os.environ.get("BRIEF_SENDER_NAME", "CAPA News Monitor")
 BCC_PER_MESSAGE = 90          # Gmail accepts up to 100 recipients per message
 AI_NOTE = re.compile(r"^>\s*(Draft written by AI|No AI model was available).*$", re.M)
+OPT_OUT = ("You are receiving this because you are on CAPA's PAO News Monitor mailing list. "
+           "To stop receiving it, reply to this email with \"unsubscribe\".")
 FOOTER = ("This briefing was prepared with AI assistance from public sources and reviewed by CAPA staff. "
-          "Numbers in [brackets] link to the sources.")
+          "Numbers in [brackets] link to the sources. " + OPT_OUT)
 RECAP_FOOTER = ("This recap was prepared with AI assistance from public sources and reviewed by CAPA staff. "
-                "Titles link to the original pages.")
+                "Titles link to the original pages. " + OPT_OUT)
+EMAIL_RE = re.compile(r"[A-Za-z0-9._%+'-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+
+
+def redact(text):
+    """Email addresses out of anything printed to the run log (a public repo's logs can be read by anyone;
+    a refused-recipient error from Gmail names the address)."""
+    return EMAIL_RE.sub("<email>", str(text))
 HEADER = ROOT / "web" / "recap-header.jpg"   # the recap's header picture: replace this file to change it (see README)
 HEADER_CID = "capa-recap-header"
 BRAND = "#D1204E"
@@ -255,6 +264,7 @@ def build_messages(brief, recipients, sender):
         m["To"] = formataddr((SENDER_NAME, sender))        # everyone else in BCC
         if brief.get("send_requested_by"):
             m["Reply-To"] = brief["send_requested_by"]
+            m["List-Unsubscribe"] = f"<mailto:{brief['send_requested_by']}?subject=unsubscribe>"
         m["Message-ID"] = make_msgid(domain=sender.split("@")[-1])
         m["X-PAO-Monitor"] = "brief"        # the inbox reader skips its own briefs (collector/email_inbox.py)
         m.set_content(text_body)
@@ -305,7 +315,7 @@ def cli():
         print(f"::warning title=Send brief::Not ready - run supabase/update-6.sql ({str(e)[:150]})")
         return
     for bid, ok, detail in send_pending(store):
-        print(f"::{'notice' if ok else 'error'} title=Send brief::brief {bid}: {detail}")
+        print(f"::{'notice' if ok else 'error'} title=Send brief::brief {bid}: {redact(detail)}")
 
 
 if __name__ == "__main__":

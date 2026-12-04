@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Privacy and use of this tool - PAO News Monitor</title>
+<style>
+  :root { --bg:#fff; --fg:#1d1d1f; --muted:#6e6e73; --line:#e5e5ea; --brand:#D1204E; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#1c1c1e; --fg:#f2f2f7; --muted:#a1a1a6; --line:#3a3a3c; --brand:#ff5c85; } }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:44rem; margin:0 auto; padding:2rem 1rem 4rem; }
+  h1 { font-size:1.6rem; margin:0 0 .25rem; } h2 { font-size:1.15rem; margin:2rem 0 .4rem; padding-top:1rem; border-top:1px solid var(--line); }
+  p, li { margin:.4rem 0; } ul { padding-left:1.25rem; } .muted { color:var(--muted); font-size:.9rem; }
+  a { color:var(--brand); } table { border-collapse:collapse; width:100%; font-size:.95rem; } th, td { text-align:left; vertical-align:top; padding:.45rem .5rem; border-bottom:1px solid var(--line); }
+</style>
+</head>
+<body>
+<main>
+<p><a href="./">&larr; Back to the PAO News Monitor</a></p>
+<h1>Privacy and use of this tool</h1>
+<p class="muted">The CAPA PAO News Monitor. Last updated 4 December 2026.</p>
+<p>The PAO News Monitor collects public news about CAPA's member bodies and the standard setters, helps CAPA staff review it, and sends a short recap to a mailing list. This page says what personal information it holds, who handles it and what your choices are.</p>
+
+<h2>What it holds about people</h2>
+<table>
+  <tr><th>Who</th><th>What</th><th>Why</th></tr>
+  <tr><td>CAPA staff who sign in</td><td>Work email, role, the ratings, notes and removals you make, who approved or sent a brief, your Ask AI questions and answers, and the time of these actions.</td><td>To run the tool, keep a record of editorial decisions and let admins manage access.</td></tr>
+  <tr><td>People on the mailing list</td><td>Email address, and the name and organisation if an admin entered them.</td><td>To email the recap.</td></tr>
+  <tr><td>People named in the news</td><td>Names and roles of officers of member bodies and standard setters, taken from their public websites and public news, and names that appear in headlines and short snippets.</td><td>To report who leads which organisation and to match news to the right body.</td></tr>
+  <tr><td>Senders of emails to the monitor's inbox</td><td>The sender address and the content of newsletters from standard setters sent to the monitor's inbox.</td><td>To pick up announcements, dates and links.</td></tr>
+</table>
+<p>The tool does not use advertising or analytics cookies. Signing in stores a session in your browser so you stay signed in.</p>
+
+<h2>Who handles it</h2>
+<ul>
+  <li><b>Supabase</b> stores the database and handles sign-in.</li>
+  <li><b>Cloudflare</b> hosts this website.</li>
+  <li><b>GitHub</b> holds the code and runs the daily collection. Its run logs are public, so the tool keeps personal details out of them.</li>
+  <li><b>Google</b> provides the Gmail account that receives newsletters and sends the recap, Google Fonts for the page text, and Google Translate when you use Translate.</li>
+  <li><b>AI providers</b> (currently Google Gemini, Groq, Cloudflare Workers AI and OpenRouter, in that order) receive news headlines and short snippets, CAPA's description of its own priorities, and the question you type into Ask AI. They do not receive your notes or the mailing list. Free AI plans may keep or use what they receive, so do not paste anything confidential into Ask AI.</li>
+</ul>
+<p>These providers may process data in other countries.</p>
+
+<h2>How long it is kept</h2>
+<ul>
+  <li>News items you remove are deleted after 90 days. News nobody rated relevant is deleted after 12 months. Items cited in a brief are kept.</li>
+  <li>Briefs, ratings and notes stay until an admin deletes them.</li>
+  <li>People stay on the mailing list until they ask to leave or an admin removes them. Staff accounts stay until an admin removes access.</li>
+</ul>
+
+<h2>Your choices</h2>
+<ul>
+  <li><b>Recap recipients:</b> reply to any recap with "unsubscribe" and you will be removed. You can also ask to see or correct what is held about you.</li>
+  <li><b>Staff:</b> ask an admin (Admin tab) to correct your details or remove your access.</li>
+  <li><b>Anyone named in the news:</b> the information comes from public pages. If something is wrong or you would like it removed, tell the person who sent you the recap or a CAPA admin.</li>
+</ul>
+
+<h2>Using the tool (CAPA staff)</h2>
+<ul>
+  <li>The tool is for CAPA staff and approved members of the team. Do not share your sign-in.</li>
+  <li>What you rate, remove, edit and send is logged and visible to admins.</li>
+  <li>AI summaries, relevance labels, translations and extracted dates can be wrong. Check the original source before you rely on or forward them.</li>
+  <li>News articles and pages belong to their publishers. Use headlines and short excerpts with a link to the source, and do not republish whole articles.</li>
+  <li>Do not forward the recap or briefs outside CAPA unless it has been approved for sending.</li>
+</ul>
+
+<p class="muted" style="margin-top:2rem">This page describes how the tool works and is not legal advice.</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,12 @@
+Copyright (c) 2026 CAPA (Confederation of Asian and Pacific Accountants). All rights reserved.
+
+This repository is published so that CAPA staff and approved collaborators can read, run and maintain the PAO News Monitor.
+It is not open-source software. Without written permission from CAPA you may not copy, modify, distribute, sublicense,
+host or sell this code, its documentation or its data files, other than viewing it on GitHub and forking it within GitHub
+for the sole purpose of proposing changes to CAPA.
+
+The CAPA name, logo and the header picture in web/recap-header.jpg are CAPA's and are not covered by any permission here.
+Third-party libraries and services keep their own licences and terms.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
