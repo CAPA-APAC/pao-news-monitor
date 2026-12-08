@@ -2,6 +2,14 @@
 
 Plain-language log of what changed and why, for anyone who isn't reading the code. One entry per fix or feature, newest first. See the User Guide for how to use each thing; see `_bmad-output/.../addendum.md` for technical detail.
 
+## 2026-12-08 — Everyone agrees to the terms of use and privacy page before using the tool
+- **After signing in, a "Before you start" screen asks people to tick "I agree" to the new terms of use and the privacy page.** Nothing in the tool loads until they do. "I don't agree - sign out" is the other choice. It is asked once per version of the terms.
+- **Terms of use:** a new plain-language page (`web/terms.html`): who may use the tool, what is and is not allowed, check AI output and original sources before relying on it, what is recorded, and that the tool may change or be unavailable. It is linked from the sign-in screen, the agreement screen and the profile menu.
+- **The privacy page now starts with an "In short" box:** no advertising, no analytics or tracking cookies, and information is never sold. It deliberately does not say "we collect no data": the tool does store staff work emails, what staff do in it and the mailing list, and the page lists all of it.
+- **The agreement is stored** with the person's email, the version and the time, so there is a record. Run `supabase/update-24.sql` once in Supabase. Until then the screen still appears and the answer is remembered in that browser only.
+- **To ask everyone again** (after changing the terms or privacy page): change `TERMS_VERSION` in `web/app.js` and the "Version" line in `web/terms.html` to the same new value.
+- This is a click-through agreement in the website. It is not a security lock: the data is protected by sign-in and permissions, as before.
+
 ## 2026-12-04 — Privacy page, opt-out in every recap, and safer logs and headers
 - **Privacy and use of this tool:** a new page (linked from the sign-in screen and the profile menu) saying what personal information is held, who handles it (Supabase, Cloudflare, GitHub, Google, the AI providers), how long it is kept and what people can ask for. It also has a short "using the tool" note for staff.
 - **Every recap now ends with an opt-out line** ("reply with unsubscribe") and carries a List-Unsubscribe header, so Gmail and Outlook show an unsubscribe option. Replies go to the admin who pressed Send; remove the person on Admin > Mailing list.

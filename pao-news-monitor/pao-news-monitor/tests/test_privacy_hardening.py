@@ -38,7 +38,7 @@ def test_privacy_page_exists_and_is_linked_from_the_app():
         assert needle in page
     assert page.count("privacy.html") == 0
     html = (ROOT / "web" / "index.html").read_text()
-    assert html.count('href="privacy.html"') == 2
+    assert html.count('href="privacy.html"') == 3    # sign-in card, agreement screen, account menu
 
 
 def test_licence_file_and_workflow_permissions():

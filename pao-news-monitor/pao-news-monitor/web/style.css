@@ -88,6 +88,8 @@ input:focus, select:focus, textarea:focus, .btn:focus-visible { outline: 2px sol
 .login-card h1 { font-size: 22px; }
 .login-card p { margin: 0; color: var(--muted); }
 .login-msg { min-height: 1.5em; }
+.terms-check { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; color: var(--ink); font-size: 14px; cursor: pointer; padding: 6px 0; }
+.terms-check input { width: 18px; height: 18px; margin: 1px 0 0; }
 
 /* top bar: logo, section tabs, account menu (the same on every page) */
 .topbar {

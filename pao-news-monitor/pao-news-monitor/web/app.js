@@ -17,6 +17,10 @@
   const GROUP_LABEL = { Member: "Members", Associate: "Associates", Affiliate: "Affiliates", Stakeholder: "Stakeholders", "Regional network": "Regional network", Inbox: "Inbox" };
   const STALE_DAYS = 60;
   const NOTE_FILTER_KEY = "pao-news-filters";
+  // Version of the terms of use and privacy page people must agree to. Change it (and the version line in terms.html)
+  // whenever either page changes in a way people should agree to again: everyone is then asked once more.
+  const TERMS_VERSION = "2026-12-08";
+  const TERMS_KEY = "pao-terms-agreed";
 
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -62,6 +66,22 @@
       const p = await db.rpc("my_permissions");
       state.perms = !p.error && Array.isArray(p.data) ? p.data      // before update-8: built-in defaults
         : state.role === "admin" ? ALL_PERMS.slice() : state.role === "team" ? ["tag_items", "add_items", "edit_briefs"] : [];
+    },
+    // Has the signed-in person agreed to the current terms? Kept in the database (update-24.sql). Before that file is run,
+    // and in the demo, the answer is remembered in this browser only.
+    async termsOk() {
+      if (!DEMO && db && state.user) {
+        const { data, error } = await db.rpc("my_terms_version");
+        if (!error) return data === TERMS_VERSION;
+      }
+      return localTerms() === TERMS_VERSION;
+    },
+    async acceptTerms() {
+      if (!DEMO && db && state.user) {
+        const { error } = await db.rpc("accept_terms", { v: TERMS_VERSION });
+        if (!error) return;
+      }
+      localTerms(TERMS_VERSION);
     },
     async signIn(email, password) {
       const { error } = await db.auth.signInWithPassword({ email, password });
@@ -1332,6 +1352,21 @@
     });
     if (LINK.error) { $("#login-msg").textContent = "That link didn't work (" + LINK.error.replace(/\+/g, " ") + "). Use Forgot password to get a new one."; }
 
+    // ---- agree to the terms (shown after sign-in, before anything loads) ----
+    $("#terms-agree").addEventListener("change", (e) => { $("#terms-go").disabled = !e.target.checked; $("#terms-msg").textContent = ""; });
+    $("#terms-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!$("#terms-agree").checked) { $("#terms-msg").textContent = "Tick the box to continue."; return; }
+      $("#terms-go").disabled = true;
+      await api.acceptTerms();
+      await launch();
+    });
+    $("#terms-out").addEventListener("click", async () => {
+      await api.signOut();
+      if (DEMO) $("#terms-msg").textContent = "The tool can't be used without agreeing.";
+      else showLogin();
+    });
+
     // ---- set / change password ----
     $("#password-btn").addEventListener("click", () => openPassword("change"));
     $("#pw-dialog").addEventListener("close", async () => {
@@ -1398,9 +1433,23 @@
   }
 
   // ---------- start ----------
-  function showLogin() { $("#app").hidden = true; $("#login").hidden = false; }
+  function localTerms(set) {   // the version agreed to in this browser, per email
+    const k = TERMS_KEY + ":" + (state.user?.email || "").toLowerCase();
+    try { if (set) localStorage.setItem(k, set); return localStorage.getItem(k) || ""; } catch { return ""; }   // private mode: asks every time
+  }
+  function showLogin() { $("#app").hidden = true; $("#terms").hidden = true; $("#login").hidden = false; }
+  function showTerms() {
+    $("#login").hidden = true; $("#app").hidden = true; $("#terms").hidden = false;
+    const box = $("#terms-agree"); box.checked = false; $("#terms-go").disabled = true; $("#terms-msg").textContent = "";
+    box.focus();
+  }
   async function start() {
-    $("#login").hidden = true; $("#app").hidden = false;
+    $("#login").hidden = true;
+    if (!(await api.termsOk())) return showTerms();   // nothing is loaded until the terms are agreed to
+    await launch();
+  }
+  async function launch() {
+    $("#terms").hidden = true; $("#app").hidden = false;
     $("#demo-banner").hidden = !DEMO;
     await api.loadRole();
     if (LINK.type === "invite" || LINK.type === "recovery") { openPassword(LINK.type); LINK.type = ""; }

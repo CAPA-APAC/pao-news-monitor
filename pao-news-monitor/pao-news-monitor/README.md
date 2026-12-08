@@ -223,6 +223,7 @@ If a page or the collector ever says *permission denied for table …*, run `upd
 ## Licence, privacy and security
 
 - **Licence:** all rights reserved by CAPA (see `LICENSE` at the top of the repository). It is not open source. To allow reuse, CAPA can replace that file with a licence such as MIT or Apache-2.0.
+- **Terms of use and agreement:** `web/terms.html`. After signing in, people must tick "I agree" to the terms and the privacy page before the tool loads (`TERMS_VERSION` in `web/app.js`; stored by `supabase/update-24.sql`, table `terms_acceptances`). To ask everyone again, change `TERMS_VERSION` and the "Version" line in `terms.html` to the same new value.
 - **Privacy and use of the tool:** `web/privacy.html` (linked from the sign-in screen and the profile menu). Update it whenever a service that handles data is added or removed, a new kind of personal data is stored, or the retention rules change.
 - **Brief emails:** every recap carries an opt-out line and a List-Unsubscribe header. Replies go to the admin who pressed Send; when someone replies "unsubscribe", remove them on the Admin tab > Mailing list.
 - **Run logs are public** because the repository is public, so never print email addresses or other personal data in the collector (`send_brief.py` redacts addresses from error messages).
