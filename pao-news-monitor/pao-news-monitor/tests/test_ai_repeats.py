@@ -112,3 +112,19 @@ def test_a_broken_store_never_fails_the_run(tmp_path):
             raise RuntimeError("boom")
 
     assert ai_repeats.sweep(Broken(tmp_path / "s.json"), FakeChain([]), NOW).startswith("AI repeat check: skipped")
+
+
+def test_the_ai_compares_summaries_when_there_are_some_and_headlines_otherwise(tmp_path):
+    s = store_with(tmp_path, [row(1, "Headline A", ai_summary="KICPA offers exam takers free AI study tools."),
+                              row(2, "한공회, 수험생에 AI 도구 무료 제공", ai_summary="KICPA offers exam takers free AI study tools."),
+                              row(3, "Old headline without a summary")])
+    chain = FakeChain(["[[1,2]]"])
+    ai_repeats.sweep(s, chain, NOW)
+    user = chain.calls[0]
+    assert user.count("KICPA offers exam takers free AI study tools.") == 2
+    assert "Old headline without a summary" in user and "Headline A" not in user
+    assert len(removed(s)) == 1
+
+
+def test_only_the_last_two_weeks_and_sixty_items_are_shown():
+    assert ai_repeats.CONTEXT_DAYS == 14 and ai_repeats.MAX_ITEMS == 60

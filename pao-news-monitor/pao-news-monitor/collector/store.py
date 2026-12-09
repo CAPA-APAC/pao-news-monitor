@@ -74,7 +74,7 @@ class SupabaseStore:
     def items_needing_relevance(self, since_iso, limit):
         """New items nobody has labelled yet - not by staff, not by the AI (needs update-14.sql)."""
         since_iso = quote(since_iso.replace("+00:00", "Z"), safe=":-.TZ")
-        return self._req("GET", "/items?select=id,pao_id,source,title,snippet,published_at,first_seen_at,kind"
+        return self._req("GET", "/items?select=id,pao_id,source,title,snippet,published_at,first_seen_at,kind,ai_summary"
                                 f"&ai_relevance=is.null&relevance=is.null&is_baseline=is.false&removed_at=is.null"
                                 f"&first_seen_at=gte.{since_iso}&order=first_seen_at.desc&limit={int(limit)}").json()
 
@@ -179,7 +179,7 @@ class SupabaseStore:
         since_iso = quote(since_iso.replace("+00:00", "Z"), safe=":-.TZ")
         base = "id,pao_id,source,source_name,title,kind,is_baseline,first_seen_at,published_at,relevance,reviewed_by,removed_at,removed_by"
         minimal = "id,pao_id,source,title,kind,is_baseline,first_seen_at,published_at,relevance,reviewed_by"
-        for cols in (base + ",ai_relevance", base, minimal):
+        for cols in (base + ",ai_relevance,ai_summary", base + ",ai_relevance", base, minimal):
             rows = []
             try:
                 for start in range(0, 20000, 1000):
