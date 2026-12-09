@@ -6127,6 +6127,38 @@
    "status": "confirmed",
    "source": "manual",
    "created_by": "demo@example.org"
+  },
+  {
+   "id": 10,
+   "pao_id": "aicpa",
+   "title": "SAMPLE - Annual conference (found by the weekly search)",
+   "start_date": "2027-02-02",
+   "end_date": "2027-02-04",
+   "city": "Las Vegas",
+   "country": "United States",
+   "url": "https://example.org/sample",
+   "source_url": "https://example.org/sample",
+   "notes": "Sample entry for the demo: the weekly search found it and nobody has checked it yet.",
+   "status": "confirmed",
+   "source": "auto",
+   "created_by": "weekly search"
+  },
+  {
+   "id": 11,
+   "pao_id": "icaew",
+   "title": "SAMPLE - Summit (new dates suggested)",
+   "start_date": "2027-02-16",
+   "end_date": "2027-02-17",
+   "city": "London",
+   "country": "United Kingdom",
+   "url": "https://example.org/sample",
+   "notes": "Sample entry for the demo: the weekly search found different dates.",
+   "status": "confirmed",
+   "source": "manual",
+   "created_by": "demo@example.org",
+   "suggest_start": "2027-02-23",
+   "suggest_end": "2027-02-24",
+   "suggest_url": "https://example.org/sample"
   }
  ]
 }
