@@ -1156,6 +1156,7 @@ kbd { font: inherit; font-size: 12px; padding: 1px 6px; border: 1px solid var(--
 .ai-rel.none-yet::before { display: none; }
 
 /* Select mode: tick several articles, then rate or remove them together */
+.grp-all { display: inline-flex; gap: 2px; margin-right: 4px; }
 .sel-toggle { display: inline-flex; align-items: center; gap: 6px; }
 .sel-toggle.on { border-color: var(--action); color: var(--action); }
 .art-pick { display: grid; place-items: center; min-height: 44px; padding-right: 14px; cursor: pointer; }

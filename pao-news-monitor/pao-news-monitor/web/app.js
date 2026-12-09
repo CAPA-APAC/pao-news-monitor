@@ -604,7 +604,7 @@
           const on = f.status === val || (val === "hide_not" && f.status === "all");
           return `<button type="button" data-seg="${val}" aria-pressed="${on}">${label} <span class="tab-n">${tot[key]}</span></button>`;
         }).join("")}</div>
-        <div class="bar-right">${canSelect ? `<button type="button" class="btn small sel-toggle${state.selMode ? " on" : ""}" data-select-mode aria-pressed="${state.selMode}" title="Tick several articles to rate or remove them together"><svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="m8 12.2l3 3 5.5-5.7"/></svg><span>Select</span></button>` : ""}${can("tag_items") && !removedView && !selecting() && pool.some(suggested) ? `<button type="button" class="btn small accept-all" data-accept-all title="Accept the AI's suggestion on every article below that still needs review"><svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 12.5 4.5 4.5L16 7.5M11 15.5l1.5 1.5L21.5 7.5"/></svg><span>Accept all (${pool.filter(suggested).length})</span></button>` : ""}
+        <div class="bar-right">${!sel && withNews > 1 ? `<span class="grp-all" role="group" aria-label="PAO groups"><button type="button" class="btn small ghost" data-grp-all="open">Expand all</button><button type="button" class="btn small ghost" data-grp-all="close">Collapse all</button></span>` : ""}${canSelect ? `<button type="button" class="btn small sel-toggle${state.selMode ? " on" : ""}" data-select-mode aria-pressed="${state.selMode}" title="Tick several articles to rate or remove them together"><svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="m8 12.2l3 3 5.5-5.7"/></svg><span>Select</span></button>` : ""}${can("tag_items") && !removedView && !selecting() && pool.some(suggested) ? `<button type="button" class="btn small accept-all" data-accept-all title="Accept the AI's suggestion on every article below that still needs review"><svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 12.5 4.5 4.5L16 7.5M11 15.5l1.5 1.5L21.5 7.5"/></svg><span>Accept all (${pool.filter(suggested).length})</span></button>` : ""}
         <label class="sort">Sort <select class="sort-pick" aria-label="Sort">${SORTS.map(([v, label]) => `<option value="${v}"${state.sort === v ? " selected" : ""}>${label}</option>`).join("")}</select></label></div></div>`;
     const empty = f.status === "unreviewed" ? "Everything here has been reviewed." : "Nothing found for these filters. Try a longer date range.";
     return `<section class="feed" aria-label="Articles">${head}${bar}
@@ -1173,6 +1173,12 @@
       if (src) { state.selPao = src.dataset.src; state.selItem = ""; return render(); }
       if (e.target.closest("[data-src-empty]")) { state.showEmpty = !state.showEmpty; return render(); }
       if (e.target.closest("a.art-title")) return;   // the headline is a real link to the original
+      const gAll = e.target.closest("[data-grp-all]");
+      if (gAll) {                      // open or fold every PAO in the list at once (the choice is remembered like a single click)
+        const open = gAll.dataset.grpAll === "open";
+        $$("details.grp").forEach((d) => { d.open = open; open ? state.closedGrps.delete(d.dataset.grp) : state.closedGrps.add(d.dataset.grp); });
+        return;
+      }
       if (e.target.closest("[data-select-mode]")) return toggleSelectMode();
       if (e.target.closest("[data-sel-all]")) { feedPoolIds.forEach((x) => state.picked.add(x)); return syncPicks(); }
       if (e.target.closest("[data-sel-none]")) { state.picked.clear(); return syncPicks(); }
