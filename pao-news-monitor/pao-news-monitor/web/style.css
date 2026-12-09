@@ -826,6 +826,29 @@ span.std-node { cursor: default; }
 @media (max-width: 640px) { .std-views { margin-left: 0; } .std-filter-label { min-width: 0; width: 100%; } .std-up { grid-template-columns: auto 1fr; } .std-up-when { grid-column: 2; text-align: left; } }
 .std-cal-wrap, .std-stage-wrap { max-height: none; border: 0; border-radius: 0; }
 .standards-view { max-width: var(--page); margin: 0 auto; padding: 16px 20px 40px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+/* ---- Events tab (shares the Projects tab's calendar and list styles) ----
+   Colour = the kind of organisation; the calendar icon on every event means colour is never the only clue. */
+.g-member           { --tc: #1f5fa8; }
+.g-associate        { --tc: #0a7f8f; }
+.g-affiliate        { --tc: #5b4a9e; }
+.g-regional-network { --tc: #2f7d4f; }
+.g-stakeholder      { --tc: #b7791f; }
+@media (prefers-color-scheme: dark) {
+  .g-member { --tc: #6fa8e8; } .g-associate { --tc: #5fc3d0; } .g-affiliate { --tc: #a597e6; } .g-regional-network { --tc: #6cc08b; } .g-stakeholder { --tc: #e0a84a; }
+}
+.events-view[hidden] { display: none; }
+.ev-month h3 { margin: 0 0 6px; }
+.ev-row .ev-name { font-weight: 600; }
+.is-cancelled { opacity: .6; }
+.is-cancelled .ev-name, .std-ev.is-cancelled .std-ev-t { text-decoration: line-through; }
+#ev-form, #ev-detail { grid-template-columns: minmax(0, 1fr); }
+#ev-form-dialog { width: min(560px, calc(100% - 32px)); }
+#ev-form input, #ev-form select, #ev-form textarea { min-width: 0; width: 100%; }
+#ev-q { min-width: 0; width: 14em; max-width: 100%; }
+.events-view .std-select { flex-wrap: wrap; max-width: 100%; min-width: 0; }
+.events-view .std-select select { max-width: min(280px, 100%); }
+.events-view .std-filter-row, .events-view .std-chips { min-width: 0; }
+
 .standards-view[hidden] { display: none; }
 .standards-view > p { margin: 0; }
 #std-date-form, #std-standard-form, #std-detail { grid-template-columns: minmax(0, 1fr); }

@@ -2,6 +2,15 @@
 
 Plain-language log of what changed and why, for anyone who isn't reading the code. One entry per fix or feature, newest first. See the User Guide for how to use each thing; see `_bmad-output/.../addendum.md` for technical detail.
 
+## 2026-12-09 — New Events tab: the big conferences of the member organisations
+- **A new Events tab** next to Projects lists the flagship conferences, congresses and summits of the organisations in the member list: World Congress of Accountants, WOFA, MIA International Accountants Conference, AICPA ENGAGE, ASOSAI, the World Bank Group and ADB meetings, and similar. Workshops, webinars and CPD seminars are left out.
+- **Three views:** a list by month, a calendar, and a list by organisation. Filter by kind of organisation (Members, Associates, Affiliates, Stakeholders, Regional networks), by one organisation, or search by name or city. Past events are hidden unless you tick "Show past events".
+- **Starter list:** 28 events with dates checked against the organisers' own pages or news reports. Three have only a month announced (WCOA 2028 Cape Town, IFRS Foundation Conference 2027, CPA Congress 2027): they show "Dates to be confirmed" with a dashed outline.
+- **Not listed yet** because no dates are published: INCOSAI 2028, PAFA Africa Congress 2027, AFA 2027, ICAEW 2027, CA Sri Lanka 2027, CSOEC 2027. Many smaller organisations have no flagship event, so they show "none tracked".
+- **Who can edit:** people with the *Add items* permission (+ Add event, or click an event to edit or delete it). Everyone with access can read it. Events are typed in by hand; nothing is collected automatically.
+- **To switch it on:** run `supabase/update-25.sql`, then `supabase/seed-events.sql`, once each in Supabase > SQL Editor. Both are safe to run again.
+- Dates move, so the page tells people to check the organiser's website before booking travel.
+
 ## 2026-12-08 — Everyone agrees to the terms of use and privacy page before using the tool
 - **After signing in, a "Before you start" screen asks people to tick "I agree" to the new terms of use and the privacy page.** Nothing in the tool loads until they do. "I don't agree - sign out" is the other choice. It is asked once per version of the terms.
 - **Terms of use:** a new plain-language page (`web/terms.html`): who may use the tool, what is and is not allowed, check AI output and original sources before relying on it, what is recorded, and that the tool may change or be unavailable. It is linked from the sign-in screen, the agreement screen and the profile menu.

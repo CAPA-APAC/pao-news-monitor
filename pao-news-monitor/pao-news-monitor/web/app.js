@@ -975,7 +975,7 @@
   }
 
   function openStatus() {
-    for (const sel of [".filters", ".layout", "#brief-view", "#admin-view", "#ask-view", "#standards-view"]) document.querySelector(sel).hidden = true;
+    for (const sel of [".filters", ".layout", "#brief-view", "#admin-view", "#ask-view", "#standards-view", "#events-view"]) document.querySelector(sel).hidden = true;
     $("#status-view").hidden = false;
     renderStatus();
     window.scrollTo(0, 0);
@@ -987,8 +987,8 @@
 
   // the section buttons show which view is open
   function markNav() {
-    const brief = !$("#brief-view").hidden, status = !$("#status-view").hidden, admin = !$("#admin-view").hidden, ask = !$("#ask-view").hidden, std = !$("#standards-view").hidden;
-    for (const [id, on] of Object.entries({ "news-btn": !brief && !status && !admin && !ask && !std, "brief-btn": brief, "standards-btn": std, "ask-nav": ask, "status-btn": status })) {
+    const brief = !$("#brief-view").hidden, status = !$("#status-view").hidden, admin = !$("#admin-view").hidden, ask = !$("#ask-view").hidden, std = !$("#standards-view").hidden, ev = !$("#events-view").hidden;
+    for (const [id, on] of Object.entries({ "news-btn": !brief && !status && !admin && !ask && !std && !ev, "brief-btn": brief, "standards-btn": std, "events-btn": ev, "ask-nav": ask, "status-btn": status })) {
       const el = $("#" + id);
       el.classList.toggle("active", on);
       if (on) el.setAttribute("aria-current", "page"); else el.removeAttribute("aria-current");
@@ -1071,7 +1071,7 @@
     }, true);
     // top bar: News goes back from whichever view is open; Status opens its page
     $("#news-btn").addEventListener("click", () => {
-      for (const sec of ["#brief-view", "#admin-view", "#status-view", "#ask-view", "#standards-view"]) {
+      for (const sec of ["#brief-view", "#admin-view", "#status-view", "#ask-view", "#standards-view", "#events-view"]) {
         if (!$(sec).hidden) $(sec).querySelector("button[id$='-back']").click();
       }
     });
@@ -1084,7 +1084,7 @@
       renderUsage();
     });
     $("#status-back").addEventListener("click", closeStatus);
-    for (const sec of ["#brief-view", "#admin-view", "#status-view", "#ask-view", "#standards-view"]) new MutationObserver(markNav).observe($(sec), { attributes: true, attributeFilter: ["hidden"] });
+    for (const sec of ["#brief-view", "#admin-view", "#status-view", "#ask-view", "#standards-view", "#events-view"]) new MutationObserver(markNav).observe($(sec), { attributes: true, attributeFilter: ["hidden"] });
     // the profile menu closes after a choice, or when you click elsewhere
     $$(".profile-menu button").forEach((b) => b.addEventListener("click", () => ($("#profile").open = false)));
     document.addEventListener("click", (e) => { if ($("#profile").open && !$("#profile").contains(e.target)) $("#profile").open = false; });
@@ -1456,7 +1456,7 @@
     await reload();
     state.openFromHash?.();
     // links from the other pages land on a view: index.html#brief, #ask, #status, #admin, #password
-    const views = { "#brief": "#brief-btn", "#standards": "#standards-btn", "#ask": "#ask-nav", "#status": "#status-btn", "#admin": "#admin-btn" };
+    const views = { "#brief": "#brief-btn", "#standards": "#standards-btn", "#events": "#events-btn", "#ask": "#ask-nav", "#status": "#status-btn", "#admin": "#admin-btn" };
     if (views[location.hash]) $(views[location.hash]).click();
     if (location.hash === "#password") openPassword("change");
   }

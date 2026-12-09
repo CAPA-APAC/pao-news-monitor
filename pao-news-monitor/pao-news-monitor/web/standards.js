@@ -371,7 +371,7 @@
   }
 
   // ---------- page wiring ----------
-  const OTHER_VIEWS = [".filters", ".layout", "#brief-view", "#admin-view", "#status-view", "#ask-view"];
+  const OTHER_VIEWS = [".filters", ".layout", "#brief-view", "#admin-view", "#status-view", "#ask-view", "#events-view"];
   async function open() {
     for (const sel of OTHER_VIEWS) document.querySelector(sel).hidden = true;
     $("#standards-view").hidden = false;

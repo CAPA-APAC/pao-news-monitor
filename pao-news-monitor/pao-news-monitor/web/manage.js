@@ -77,6 +77,7 @@
     $("#brief-view").hidden = true;
     $("#ask-view").hidden = true;
     $("#standards-view").hidden = true;
+    $("#events-view").hidden = true;
     document.querySelector(".filters").hidden = true;
     document.querySelector(".layout").hidden = true;
     window.scrollTo(0, 0);

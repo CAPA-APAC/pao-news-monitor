@@ -67,6 +67,7 @@
         <button id="news-btn" class="nav-tab" type="button" aria-current="page">News</button>
         <button id="brief-btn" class="nav-tab" type="button">Brief</button>
         <button id="standards-btn" class="nav-tab" type="button">Projects</button>
+        <button id="events-btn" class="nav-tab" type="button">Events</button>
         <button id="ask-nav" class="nav-tab" type="button">Ask AI</button>
         <button id="status-btn" class="nav-tab" type="button">Status</button>
       </nav>
@@ -206,6 +207,55 @@
         </div>
       </div>
       <div id="std-standards" hidden></div>
+    </section>
+
+    <section id="events-view" class="standards-view events-view" hidden>
+      <div class="admin-head">
+        <h2>Events</h2>
+        <div class="std-actions">
+          <button class="btn primary ev-edit-only" id="ev-add" type="button" hidden>+ Add event</button>
+          <button class="btn" id="events-back" type="button" hidden>← Back to news</button><!-- not shown: the News tab presses it -->
+        </div>
+      </div>
+      <p class="muted small">The big conferences and congresses run by the organisations in the member list. Workshops, webinars and CPD seminars are left out. Check the organiser's website before you book travel: dates can move.</p>
+      <div id="ev-error" class="error-box" hidden></div>
+      <div class="panel std-filters" id="ev-filters">
+        <div class="std-filter-row">
+          <span class="std-filter-label" id="ev-group-label">Kind of organisation</span>
+          <div class="std-chips" id="ev-groups" role="group" aria-labelledby="ev-group-label"></div>
+        </div>
+        <div class="std-filter-row">
+          <label class="std-select">Organisation
+            <select id="ev-pao"></select>
+          </label>
+          <label class="std-select">Search
+            <input id="ev-q" type="search" placeholder="Event or city" autocomplete="off">
+          </label>
+          <label class="std-select" id="ev-past-wrap"><input id="ev-past" type="checkbox"> Show past events</label>
+          <div class="std-views" role="group" aria-label="View">
+            <button class="btn small" type="button" data-ev-view="list" aria-pressed="true">List</button>
+            <button class="btn small" type="button" data-ev-view="calendar" aria-pressed="false">Calendar</button>
+            <button class="btn small" type="button" data-ev-view="orgs" aria-pressed="false">By organisation</button>
+          </div>
+        </div>
+        <p class="muted small std-note"><span class="std-auto-sample" aria-hidden="true"></span> A dashed outline means the organiser hasn't confirmed the dates yet.</p>
+      </div>
+      <div id="ev-list"></div>
+      <div id="ev-calendar" hidden>
+        <div class="panel std-cal-panel">
+          <div class="std-cal-head">
+            <div class="std-cal-nav">
+              <button class="btn small" type="button" id="ev-prev" aria-label="Previous month">‹</button>
+              <button class="btn small" type="button" id="ev-today">Today</button>
+              <button class="btn small" type="button" id="ev-next" aria-label="Next month">›</button>
+            </div>
+            <h3 id="ev-month" aria-live="polite"></h3>
+          </div>
+          <p class="muted small std-scroll-hint">Swipe sideways to see the whole week.</p>
+          <div class="table-wrap std-cal-wrap" id="ev-cal" tabindex="0" role="region" aria-label="Events calendar"></div>
+        </div>
+      </div>
+      <div id="ev-orgs" hidden></div>
     </section>
 
     <dialog id="accept-all-dialog" class="ai-confirm" aria-labelledby="accept-all-title">
@@ -535,6 +585,43 @@
     <div class="add-form" id="std-detail"></div>
   </dialog>
 
+  <dialog id="ev-form-dialog">
+    <form method="dialog" id="ev-form" class="add-form">
+      <h2 id="ev-form-title">Add an event</h2>
+      <label>Organisation
+        <select name="pao_id" required></select>
+      </label>
+      <label>Event name <input name="title" required maxlength="200" placeholder="e.g. International Conference 2027"></label>
+      <div class="two">
+        <label>First day <input name="start_date" type="date" required></label>
+        <label>Last day <span class="muted">(leave empty for one day)</span> <input name="end_date" type="date"></label>
+      </div>
+      <div class="two">
+        <label>City <input name="city" maxlength="100"></label>
+        <label>Country <input name="country" maxlength="100"></label>
+      </div>
+      <label>Dates
+        <select name="status">
+          <option value="confirmed">Confirmed</option>
+          <option value="provisional">To be confirmed</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+      </label>
+      <label>Link <input name="url" type="url" placeholder="https://"></label>
+      <label>Notes <textarea name="notes" rows="2" maxlength="1000"></textarea></label>
+      <p class="login-msg" id="ev-form-msg" role="status"></p>
+      <div class="dialog-actions">
+        <button value="delete" formnovalidate class="btn danger" id="ev-form-delete" hidden>Delete</button>
+        <button value="cancel" formnovalidate class="btn ghost">Cancel</button>
+        <button value="save" class="btn primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="ev-detail-dialog" class="std-detail">
+    <div class="add-form" id="ev-detail"></div>
+  </dialog>
+
   <dialog id="member-dialog">
     <form method="dialog" id="member-form" class="add-form">
       <h2 id="member-form-title">Add member</h2>
@@ -637,6 +724,7 @@
   <script src="brief-editor.js"></script>
   <script src="brief.js"></script>
   <script src="standards.js"></script>
+  <script src="events.js"></script>
   <script src="ask-ai.js"></script>
   <script src="run.js"></script>
 </body>
