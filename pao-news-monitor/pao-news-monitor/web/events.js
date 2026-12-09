@@ -43,7 +43,7 @@
       const d = A.api.demo || {};
       if (!S.demo) {   // the sample events are written around one day; move them so the demo always looks current
         const shift = d.ev_anchor ? L.diffDays(d.ev_anchor, today()) : 0, mv = (x) => (x ? L.addDays(x, shift) : x);
-        S.demo = { n: 1000, events: (d.pao_events || []).map((e) => ({ ...e, start_date: mv(e.start_date), end_date: mv(e.end_date) })) };
+        S.demo = { n: 1000, events: (d.pao_events || []).map((e) => ({ ...e, start_date: mv(e.start_date), end_date: mv(e.end_date), suggest_start: mv(e.suggest_start), suggest_end: mv(e.suggest_end) })) };
       }
       S.events = S.demo.events;
     } else {
@@ -98,9 +98,15 @@
   }
 
   // ---------- list ----------
-  const evLabel = (ev) => `${ev.title}, ${abbr(ev.pao_id)}${place(ev) ? `, ${place(ev)}` : ""}, ${L.fmtRange(ev.start_date, ev.end_date)}${ev.status !== "confirmed" ? `, ${STATUS[ev.status].toLowerCase()}` : ""}`;
-  const chips = (ev) => ev.status === "provisional" ? `<span class="chip warn" title="The organiser hasn't confirmed these dates yet">Dates to be confirmed</span>`
-    : ev.status === "cancelled" ? `<span class="chip">Cancelled</span>` : "";
+  // "unchecked" = added by the weekly search and nobody has clicked "Looks right" or edited it yet (dotted outline, like Projects)
+  const unchecked = (ev) => ev.source === "auto";
+  const dotted = (ev) => unchecked(ev) || ev.status === "provisional";
+  const evLabel = (ev) => `${ev.title}, ${abbr(ev.pao_id)}${place(ev) ? `, ${place(ev)}` : ""}, ${L.fmtRange(ev.start_date, ev.end_date)}${ev.status !== "confirmed" ? `, ${STATUS[ev.status].toLowerCase()}` : ""}${unchecked(ev) ? ", found by the weekly search, not checked yet" : ""}`;
+  const chips = (ev) => [
+    ev.status === "provisional" ? `<span class="chip warn" title="The organiser hasn't confirmed these dates yet">Dates to be confirmed</span>` : ev.status === "cancelled" ? `<span class="chip">Cancelled</span>` : "",
+    unchecked(ev) ? `<span class="chip" title="Found by the weekly search. Please check the dates on the organiser's website.">Auto-found</span>` : "",
+    ev.suggest_start ? `<span class="chip warn" title="The weekly search found different dates">New dates suggested</span>` : "",
+  ].filter(Boolean).join(" ");
   function row(ev, t, withOrg = true) {
     const live = ev.start_date <= t && L.endOf(ev) >= t;
     return `<li><button type="button" class="std-up ev-row${ev.status === "cancelled" ? " is-cancelled" : ""}" data-ev="${ev.id}">
@@ -123,7 +129,7 @@
 
   // ---------- calendar ----------
   function chip(ev, cls, style) {
-    return `<button type="button" class="std-ev g-${slug(grpOf(ev.pao_id))} ${cls}${ev.status === "provisional" ? " auto" : ""}${ev.status === "cancelled" ? " is-cancelled" : ""}" data-ev="${ev.id}" style="${style}" title="${esc(evLabel(ev))}" aria-label="${esc(evLabel(ev))}">${icon(12)}<span class="std-ev-t">${esc(abbr(ev.pao_id))} · ${esc(ev.title)}</span></button>`;
+    return `<button type="button" class="std-ev g-${slug(grpOf(ev.pao_id))} ${cls}${dotted(ev) ? " auto" : ""}${ev.status === "cancelled" ? " is-cancelled" : ""}" data-ev="${ev.id}" style="${style}" title="${esc(evLabel(ev))}" aria-label="${esc(evLabel(ev))}">${icon(12)}<span class="std-ev-t">${esc(abbr(ev.pao_id))} · ${esc(ev.title)}</span></button>`;
   }
   function renderCalendar() {
     const { y, m } = S.month, t = today(), all = filtered().sort(byStart);
@@ -198,9 +204,11 @@
         ${place(ev) ? `<dt>Where</dt><dd>${esc(place(ev))}</dd>` : ""}
         ${ev.notes ? `<dt>Notes</dt><dd class="std-notes">${esc(ev.notes)}</dd>` : ""}
         ${safeUrl(ev.url) ? `<dt>Link</dt><dd><a href="${esc(ev.url)}" target="_blank" rel="noopener">${esc(ev.url.length > 70 ? ev.url.slice(0, 67) + "…" : ev.url)}</a></dd>` : ""}
-        <dt>Source</dt><dd>${ev.source === "seed" ? "Loaded from the events list. Please check the dates with the organiser's website before travelling." : `Added by ${esc(ev.created_by || "a team member")}`}</dd>
+        ${ev.suggest_start ? `<dt>New dates</dt><dd>The weekly search found different dates: <b>${esc(L.fmtRange(ev.suggest_start, ev.suggest_end))}</b>${safeUrl(ev.suggest_url) ? ` (<a href="${esc(ev.suggest_url)}" target="_blank" rel="noopener">where</a>)` : ""}.${canEdit() ? `<br><button class="btn small" type="button" data-use-dates="${ev.id}">Use these dates</button> <button class="btn small" type="button" data-ignore-dates="${ev.id}">Ignore</button>` : ""}</dd>` : ""}
+        <dt>Source</dt><dd>${unchecked(ev) ? `Found by the weekly search. Please check the dates on the organiser's website.${safeUrl(ev.source_url) && ev.source_url !== ev.url ? ` <a href="${esc(ev.source_url)}" target="_blank" rel="noopener">Where it was found</a>` : ""}`
+          : ev.source === "seed" ? "Loaded from the events list. Please check the dates with the organiser's website before travelling." : `Added by ${esc(ev.created_by || "a team member")}`}</dd>
       </dl>
-      <div class="dialog-actions">${canEdit() ? `<button class="btn" type="button" data-edit="${ev.id}">Edit</button>` : ""}<button class="btn primary" type="button" data-close>Close</button></div>`;
+      <div class="dialog-actions">${canEdit() ? `<button class="btn" type="button" data-edit="${ev.id}">Edit</button>${unchecked(ev) ? `<button class="btn" type="button" data-looks-right="${ev.id}">Looks right</button>` : ""}` : ""}<button class="btn primary" type="button" data-close>Close</button></div>`;
     openDialog("#ev-detail-dialog");
   }
   function dayList(day) {
@@ -248,7 +256,8 @@
         if (end && end < f.start_date.value) { msg.textContent = "The last day can't be before the first day."; return; }
         const v = { pao_id: f.pao_id.value, title: f.title.value.trim(), start_date: f.start_date.value, end_date: end, city: f.city.value.trim() || null,
           country: f.country.value.trim() || null, url: f.url.value.trim() || null, status: f.status.value, notes: f.notes.value.trim() || null, updated_at: new Date().toISOString() };
-        if (editing) await write("update", { ...v, source: "manual" }, editing.id);
+        // saving is a person checking it: it becomes a normal event, and any dates the weekly search suggested are dealt with
+        if (editing) await write("update", { ...v, source: "manual", ...(editing.suggest_start ? { suggest_start: null, suggest_end: null, suggest_url: null } : {}) }, editing.id);
         else await write("insert", { ...v, source: "manual", created_by: me() });
         S.month = { y: Number(v.start_date.slice(0, 4)), m: Number(v.start_date.slice(5, 7)) - 1 };   // show where it landed
         dlg.close(); refresh(editing ? "Event saved" : "Event added");
@@ -264,6 +273,15 @@
       if (b.dataset.ev) return detail(b.dataset.ev);
       if (b.dataset.edit) { dlg.close(); return formDialog({ id: b.dataset.edit }); }
       if (b.dataset.addOn) { dlg.close(); return formDialog({ day: b.dataset.addOn }); }
+      const act = b.dataset.looksRight ? "ok" : b.dataset.useDates ? "use" : b.dataset.ignoreDates ? "ignore" : "";
+      if (act) {
+        const ev = eventOf(b.dataset.looksRight || b.dataset.useDates || b.dataset.ignoreDates), now = new Date().toISOString();
+        const clear = { suggest_start: null, suggest_end: null, suggest_url: null };
+        const patch = act === "ok" ? { source: "manual", updated_at: now }
+          : act === "use" ? { start_date: ev.suggest_start, end_date: ev.suggest_end || null, status: "confirmed", source: "manual", updated_at: now, ...clear }
+          : { suggest_ignored: `${ev.suggest_start}/${ev.suggest_end || ""}`, ...clear };
+        write("update", patch, ev.id).then(() => { dlg.close(); refresh(act === "ok" ? "Marked as checked" : act === "use" ? "Dates updated" : "Suggestion ignored"); }).catch(fail);
+      }
     });
   }
 

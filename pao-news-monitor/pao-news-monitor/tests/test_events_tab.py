@@ -93,3 +93,42 @@ def test_calendar_comes_first_with_the_list_under_it_and_no_list_button():
     assert HTML.index('id="ev-calendar"') < HTML.index('id="ev-list"')
     assert 'view: "calendar"' in JS
     assert "renderCalendar(); renderList();" in JS
+
+
+# ---------- the weekly search (update-26.sql, seed-event-series.sql, events_scan.py, events.yml) ----------
+SQL26 = (ROOT / "supabase" / "update-26.sql").read_text()
+SERIES = (ROOT / "supabase" / "seed-event-series.sql").read_text()
+WORKFLOW = (ROOT.parent.parent / ".github" / "workflows" / "events.yml").read_text()
+
+
+def test_update_26_allows_auto_rows_and_keeps_the_series_list_read_only_for_the_web():
+    assert "source in ('manual', 'seed', 'auto')" in SQL26
+    for col in ("source_url", "checked_at", "suggest_start", "suggest_end", "suggest_url", "suggest_ignored"):
+        assert f"add column if not exists {col}" in SQL26
+    assert "create table if not exists public.pao_event_series" in SQL26
+    assert "enable row level security" in SQL26 and "revoke all on public.pao_event_series from anon" in SQL26
+    assert "revoke insert, update, delete on public.pao_event_series from authenticated" in SQL26
+    assert "has_access()" in SQL26 and SQL26.count("drop policy if exists") == 1
+
+
+def test_series_seed_uses_real_pao_ids_and_is_safe_to_rerun():
+    ids = {r["id"] for r in csv.DictReader(open(ROOT / "config" / "paos.csv", encoding="utf-8"))} | {"mia", "isca"}
+    series = re.findall(r"^  \('([^']+)',\s*'([^']+)',", SERIES, re.M)
+    assert len(series) == 24 and len({s for s, _ in series}) == 24
+    assert all(pao in ids for _, pao in series)
+    assert "join public.paos p on p.id = v.pao_id" in SERIES and "on conflict (id) do nothing" in SERIES
+    # the conferences the starter list could not date are searched for too
+    assert {"incosai", "pafa-acoa", "afa-conf"} <= {s for s, _ in series}
+
+
+def test_the_search_runs_on_thursdays_and_can_be_started_by_hand():
+    assert re.search(r'cron: "\d+ \d+ \* \* 4"', WORKFLOW)
+    assert "workflow_dispatch" in WORKFLOW and "python -m collector.events_scan" in WORKFLOW
+
+
+def test_dotted_rows_and_confirm_buttons_are_in_the_tab():
+    assert 'ev.source === "auto"' in JS and "data-looks-right" in JS and "data-use-dates" in JS and "data-ignore-dates" in JS
+    assert 'source: "manual"' in JS and "suggest_ignored" in JS
+    assert "the weekly search found them and nobody has checked yet" in HTML
+    demo = __import__("json").loads((WEB / "demo-data.json").read_text())["pao_events"]
+    assert any(e.get("source") == "auto" for e in demo) and any(e.get("suggest_start") for e in demo)
