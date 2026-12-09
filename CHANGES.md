@@ -2,6 +2,10 @@
 
 Plain-language log of what changed and why, for anyone who isn't reading the code. One entry per fix or feature, newest first. See the User Guide for how to use each thing; see `_bmad-output/.../addendum.md` for technical detail.
 
+## 2026-12-09 — News tab: sort by PAO (A-Z), now the default
+- **The Sort menu on the News tab has a new choice, "By PAO (A-Z)", and it is what you see first.** Organisations are listed alphabetically, with each one's newest article first. "Newest" and "Oldest" work as before (organisations ordered by their newest or oldest article).
+- Your choice is remembered in your browser. Anyone who had picked "Oldest" or "Newest" before keeps that choice until they change it.
+
 ## 2026-12-09 — The AI repeat check now compares what happened, not headlines
 - **Why:** it only saw each article's headline, so reworded or translated copies of one story were missed, and it re-sent a month of headlines for every organisation, several days running.
 - **Now:** when the AI labels a new article's relevance, it also writes one plain English sentence on what actually happened (who, what, the figures). The repeat check compares those sentences, so the same event told by different outlets or in Korean, Japanese or Chinese looks the same to it. Articles collected before this change are still compared by headline.

@@ -32,7 +32,7 @@
     return { type: h.get("type") || q.get("type") || "", error: h.get("error_description") || q.get("error_description") || "" };
   })();
   const state = { paos: [], items: [], health: [], lastRun: null, user: null, loadedSince: undefined, role: "team", perms: [], open: new Set(),
-    date: { preset: "30" }, cal: { month: null, pending: null, hover: null }, openFolds: new Set(), selPao: "", selItem: "", showEmpty: false, sort: "new", closedGrps: new Set(), paoQ: "" };
+    date: { preset: "30" }, cal: { month: null, pending: null, hover: null }, openFolds: new Set(), selPao: "", selItem: "", showEmpty: false, sort: "pao", closedGrps: new Set(), paoQ: "" };
   let db = null;
 
   // ---------- data layer ----------
@@ -370,6 +370,9 @@
   // or J / K) to show the snippet, category, notes and the other actions. Everything is handled in wire().
   const SEGMENTS = [["hide_not", "All", "all"], ["unreviewed", "To review", "todo"], ["reviewed", "Reviewed", "done"]];
   const SORT_KEY = "pao-news-sort";
+  // "pao" = organisations A-Z (newest article first inside each); "new" / "old" = by date
+  const SORTS = [["pao", "By PAO (A-Z)"], ["new", "Newest"], ["old", "Oldest"]];
+  const sortOk = (v) => SORTS.some(([k]) => k === v);
   let paoById = new Map();
   let navCtx = null;       // what the left list needs to redraw itself while you type in "Find a PAO"
   let foldOn = true;
@@ -566,7 +569,9 @@
     const byP = new Map();
     for (const it of pool) { if (!byP.has(it.pao_id)) byP.set(it.pao_id, []); byP.get(it.pao_id).push(it); }
     if (sel) return `<ul class="rows">${paoRows(sel.id, byP.get(sel.id) || [])}</ul>`;
-    return [...byP].map(([pid, items]) => {
+    const groups = [...byP];
+    if (state.sort === "pao") groups.sort((a, b) => paoLabel(paoById.get(a[0])).localeCompare(paoLabel(paoById.get(b[0])), undefined, { sensitivity: "base" }));
+    return groups.map(([pid, items]) => {
       const p = paoById.get(pid);
       const open = !state.closedGrps.has(pid) || items.some((i) => i.id === state.selItem);
       return `<details class="grp" data-grp="${esc(pid)}"${open ? " open" : ""}><summary><span class="grp-name">${esc(paoLabel(p))}</span>
@@ -600,7 +605,7 @@
           return `<button type="button" data-seg="${val}" aria-pressed="${on}">${label} <span class="tab-n">${tot[key]}</span></button>`;
         }).join("")}</div>
         <div class="bar-right">${canSelect ? `<button type="button" class="btn small sel-toggle${state.selMode ? " on" : ""}" data-select-mode aria-pressed="${state.selMode}" title="Tick several articles to rate or remove them together"><svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="m8 12.2l3 3 5.5-5.7"/></svg><span>Select</span></button>` : ""}${can("tag_items") && !removedView && !selecting() && pool.some(suggested) ? `<button type="button" class="btn small accept-all" data-accept-all title="Accept the AI's suggestion on every article below that still needs review"><svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 12.5 4.5 4.5L16 7.5M11 15.5l1.5 1.5L21.5 7.5"/></svg><span>Accept all (${pool.filter(suggested).length})</span></button>` : ""}
-        <label class="sort">Sort <select class="sort-pick" aria-label="Sort"><option value="new"${state.sort === "old" ? "" : " selected"}>Newest</option><option value="old"${state.sort === "old" ? " selected" : ""}>Oldest</option></select></label></div></div>`;
+        <label class="sort">Sort <select class="sort-pick" aria-label="Sort">${SORTS.map(([v, label]) => `<option value="${v}"${state.sort === v ? " selected" : ""}>${label}</option>`).join("")}</select></label></div></div>`;
     const empty = f.status === "unreviewed" ? "Everything here has been reviewed." : "Nothing found for these filters. Try a longer date range.";
     return `<section class="feed" aria-label="Articles">${head}${bar}
       <div class="feed-list">${n ? feedRows(sel, pool) : `<p class="empty-note">${empty}</p>`}
@@ -1288,7 +1293,7 @@
     $("#main").addEventListener("change", (e) => {
       const el = e.target;
       if (el.matches(".rel-pick")) return rate(el.closest(".art").dataset.id, el.value);
-      if (el.matches(".sort-pick")) { state.sort = el.value === "old" ? "old" : "new"; try { localStorage.setItem(SORT_KEY, state.sort); } catch { /* private mode */ } return render(); }
+      if (el.matches(".sort-pick")) { state.sort = sortOk(el.value) ? el.value : "pao"; try { localStorage.setItem(SORT_KEY, state.sort); } catch { /* private mode */ } return render(); }
       if (el.matches(".pao-jump")) { state.selPao = el.value; state.selItem = ""; return render(); }
       if (el.matches(".kind-pick")) return save(el.closest(".art").dataset.id, { kind: el.value });
       if (el.matches(".pao-pick")) {
@@ -1483,7 +1488,7 @@
   focusableScrollers();
 
   restoreFilters();
-  try { if (localStorage.getItem(SORT_KEY) === "old") state.sort = "old"; } catch { /* private mode */ }
+  try { const v = localStorage.getItem(SORT_KEY); if (sortOk(v)) state.sort = v; } catch { /* private mode */ }
   wire();
   api.init().then((signedIn) => (signedIn ? start() : showLogin())).catch((e) => {
     document.body.innerHTML = `<p class="error-box">Couldn't start: ${esc(e.message)}</p>`;
