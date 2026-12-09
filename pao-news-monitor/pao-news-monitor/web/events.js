@@ -116,8 +116,9 @@
     }
     const months = new Map();
     for (const e of list) { const k = e.start_date.slice(0, 7); if (!months.has(k)) months.set(k, []); months.get(k).push(e); }
-    box.innerHTML = `<p class="muted small">${list.length} event${list.length === 1 ? "" : "s"}${S.past ? "" : " from today"}.</p>` + [...months].map(([k, evs]) =>
-      `<section class="panel ev-month"><h3>${esc(L.monthTitle(Number(k.slice(0, 4)), Number(k.slice(5, 7)) - 1))}</h3><ul class="std-daylist">${evs.map((e) => row(e, t)).join("")}</ul></section>`).join("");
+    // One panel like "Coming up" on the Projects tab, with a small heading for each month
+    box.innerHTML = `<div class="panel"><h3>${S.past ? "All events" : "Coming up"}</h3>` + [...months].map(([k, evs]) =>
+      `<h4 class="ev-month-h">${esc(L.monthTitle(Number(k.slice(0, 4)), Number(k.slice(5, 7)) - 1))}</h4><ul class="std-upcoming">${evs.map((e) => row(e, t)).join("")}</ul>`).join("") + `</div>`;
   }
 
   // ---------- calendar ----------
