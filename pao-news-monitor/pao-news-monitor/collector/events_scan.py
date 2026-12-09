@@ -191,7 +191,7 @@ def read_answer(text, corpus, news, page_url, now):
 
 # ---------- saving ----------
 def same_event(ev, series, start):
-    if ev.get("pao_id") != series["pao_id"] or ev.get("status") == "cancelled":
+    if ev.get("pao_id") != series["pao_id"]:
         return False
     d = parse_day(ev.get("start_date"))
     if not d:
@@ -221,6 +221,8 @@ def apply(store, series, editions, events, now):
             if store.add_pao_event(row):
                 events.append({**row, "id": None})
                 added += 1
+            continue
+        if match.get("status") == "cancelled":      # somebody cancelled it on purpose: don't bring it back
             continue
         old_start, old_end = dates_of(match)
         same = (old_start, old_end) == (start, end)

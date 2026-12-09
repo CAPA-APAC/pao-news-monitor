@@ -168,3 +168,16 @@ def test_the_prompt_names_the_conference_and_today(tmp_path, monkeypatch):
     monkeypatch.setattr(events_scan, "news_hits", lambda series, now: [])
     events_scan.scan(s, chain, NOW)
     assert "Today: 2026-12-10" in chain.calls[0] and "World Forum of Accountants (WOFA)" in chain.calls[0] and "ICAI" in chain.calls[0]
+
+
+def test_a_cancelled_event_is_not_added_again(tmp_path, monkeypatch):
+    s = store_with(tmp_path, [{"title": "WOFA 2027", "start_date": "2027-03-14", "end_date": "2027-03-16", "status": "cancelled"}])
+    note = run(s, [edition()], monkeypatch)
+    assert len(rows(s)) == 1 and rows(s)[0]["status"] == "cancelled" and "added 0" in note
+
+
+def test_running_the_search_twice_adds_it_once(tmp_path, monkeypatch):
+    s = store_with(tmp_path)
+    run(s, [edition(), edition()], monkeypatch)
+    run(s, [edition()], monkeypatch)
+    assert len(rows(s)) == 1
