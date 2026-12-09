@@ -62,9 +62,19 @@ The **Projects** tab (internally "standards": the files and the `#standards` lin
 - ISSB is not collected on its own (it shares ifrs.org with IASB), but it is a standard setter here, so it appears on the tab and the AI files sustainability-standards emails under it.
 - Dates are plain `YYYY-MM-DD` days (no time zones). The rules for the calendar layout and the progress line are in `web/standards-logic.js` (tested with Node in `tests/test_standards_logic.py`).
 
+## Events (flagship conferences)
+
+The **Events** tab lists the big conferences, congresses and summits run by the organisations in the member list (for example the World Congress of Accountants, WOFA, the MIA International Accountants Conference, AICPA ENGAGE, the World Bank Group and ADB annual meetings). Workshops, webinars and CPD seminars are left out on purpose. Run `supabase/update-25.sql` once (table `pao_events`), then paste `supabase/seed-events.sql` into the SQL Editor for a starter list (28 events, each checked against the organiser's page or a news report in December 2026). The seed is safe to run again: events that are already there are left alone, so your edits are never overwritten.
+
+- **Three views:** *List* (grouped by month, upcoming only unless "Show past events" is ticked), *Calendar* (month grid, bars coloured by kind of organisation) and *By organisation* (every organisation, with "none tracked" where nothing is listed).
+- **Filters:** kind of organisation (Members, Associates, Affiliates, Stakeholders, Regional networks), one organisation, and a search box for the event name or city.
+- **Adding and editing:** people with the *Add items* permission use **+ Add event**, or click an event to edit or delete it. Status is *confirmed*, *provisional* (month announced, days not; shown with a dashed outline) or *cancelled*.
+- **Not in the starter list** because no dates are published yet: INTOSAI INCOSAI 2028, PAFA Africa Congress 2027, AFA 2027, ICAEW 2027, CA Sri Lanka 2027, CSOEC 2027. Add them when the organisers announce them. Many smaller organisations have no flagship event, so they show "none tracked".
+- Events are entered by hand; nothing is collected automatically. Dates are plain `YYYY-MM-DD` days. In demo mode the tab shows nine clearly marked SAMPLE events.
+
 ## Roles and permissions
 Admins manage these on the **Admin** tab.
-- **Roles:** create a role (e.g. "Comms team") and tick what it may do: *Tag items*, *Add items* (incl. Import, screenshots and the Projects tab), *Edit briefs*, *Approve briefs*, *Send briefs*, *Mailing list*, *Members*. **Admin** always has everything and can't be changed. **Team** (tag, add, edit briefs) and **Viewer** (read and export only) are ready-made and editable. A role can be deleted once nobody has it.
+- **Roles:** create a role (e.g. "Comms team") and tick what it may do: *Tag items*, *Add items* (incl. Import, screenshots, the Projects tab and the Events tab), *Edit briefs*, *Approve briefs*, *Send briefs*, *Mailing list*, *Members*. **Admin** always has everything and can't be changed. **Team** (tag, add, edit briefs) and **Viewer** (read and export only) are ready-made and editable. A role can be deleted once nobody has it.
 - **People:** type an email, pick a role, **Give access**; they then click **First time here** on the tracker to create their password. Change anyone's role, or pick **No access**. **Delete** removes someone from the list (needs `supabase/update-16.sql`): someone who never signed up disappears completely; someone who already signed up stays listed as *Access removed* until you also delete their login in Supabase → **Authentication → Users**. You can't delete yourself, and there must always be at least one admin.
 - Only admins can manage people and roles. People see only the buttons and Admin-tab sections their role allows, and the database enforces the same rules.
 
@@ -223,6 +233,7 @@ If a page or the collector ever says *permission denied for table …*, run `upd
 ## Licence, privacy and security
 
 - **Licence:** all rights reserved by CAPA (see `LICENSE` at the top of the repository). It is not open source. To allow reuse, CAPA can replace that file with a licence such as MIT or Apache-2.0.
+- **Terms of use and agreement:** `web/terms.html`. After signing in, people must tick "I agree" to the terms and the privacy page before the tool loads (`TERMS_VERSION` in `web/app.js`; stored by `supabase/update-24.sql`, table `terms_acceptances`). To ask everyone again, change `TERMS_VERSION` and the "Version" line in `terms.html` to the same new value.
 - **Privacy and use of the tool:** `web/privacy.html` (linked from the sign-in screen and the profile menu). Update it whenever a service that handles data is added or removed, a new kind of personal data is stored, or the retention rules change.
 - **Brief emails:** every recap carries an opt-out line and a List-Unsubscribe header. Replies go to the admin who pressed Send; when someone replies "unsubscribe", remove them on the Admin tab > Mailing list.
 - **Run logs are public** because the repository is public, so never print email addresses or other personal data in the collector (`send_brief.py` redacts addresses from error messages).

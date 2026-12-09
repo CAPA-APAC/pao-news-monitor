@@ -17,6 +17,10 @@
   const GROUP_LABEL = { Member: "Members", Associate: "Associates", Affiliate: "Affiliates", Stakeholder: "Stakeholders", "Regional network": "Regional network", Inbox: "Inbox" };
   const STALE_DAYS = 60;
   const NOTE_FILTER_KEY = "pao-news-filters";
+  // Version of the terms of use and privacy page people must agree to. Change it (and the version line in terms.html)
+  // whenever either page changes in a way people should agree to again: everyone is then asked once more.
+  const TERMS_VERSION = "2026-12-08";
+  const TERMS_KEY = "pao-terms-agreed";
 
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -62,6 +66,22 @@
       const p = await db.rpc("my_permissions");
       state.perms = !p.error && Array.isArray(p.data) ? p.data      // before update-8: built-in defaults
         : state.role === "admin" ? ALL_PERMS.slice() : state.role === "team" ? ["tag_items", "add_items", "edit_briefs"] : [];
+    },
+    // Has the signed-in person agreed to the current terms? Kept in the database (update-24.sql). Before that file is run,
+    // and in the demo, the answer is remembered in this browser only.
+    async termsOk() {
+      if (!DEMO && db && state.user) {
+        const { data, error } = await db.rpc("my_terms_version");
+        if (!error) return data === TERMS_VERSION;
+      }
+      return localTerms() === TERMS_VERSION;
+    },
+    async acceptTerms() {
+      if (!DEMO && db && state.user) {
+        const { error } = await db.rpc("accept_terms", { v: TERMS_VERSION });
+        if (!error) return;
+      }
+      localTerms(TERMS_VERSION);
     },
     async signIn(email, password) {
       const { error } = await db.auth.signInWithPassword({ email, password });
@@ -955,7 +975,7 @@
   }
 
   function openStatus() {
-    for (const sel of [".filters", ".layout", "#brief-view", "#admin-view", "#ask-view", "#standards-view"]) document.querySelector(sel).hidden = true;
+    for (const sel of [".filters", ".layout", "#brief-view", "#admin-view", "#ask-view", "#standards-view", "#events-view"]) document.querySelector(sel).hidden = true;
     $("#status-view").hidden = false;
     renderStatus();
     window.scrollTo(0, 0);
@@ -967,8 +987,8 @@
 
   // the section buttons show which view is open
   function markNav() {
-    const brief = !$("#brief-view").hidden, status = !$("#status-view").hidden, admin = !$("#admin-view").hidden, ask = !$("#ask-view").hidden, std = !$("#standards-view").hidden;
-    for (const [id, on] of Object.entries({ "news-btn": !brief && !status && !admin && !ask && !std, "brief-btn": brief, "standards-btn": std, "ask-nav": ask, "status-btn": status })) {
+    const brief = !$("#brief-view").hidden, status = !$("#status-view").hidden, admin = !$("#admin-view").hidden, ask = !$("#ask-view").hidden, std = !$("#standards-view").hidden, ev = !$("#events-view").hidden;
+    for (const [id, on] of Object.entries({ "news-btn": !brief && !status && !admin && !ask && !std && !ev, "brief-btn": brief, "standards-btn": std, "events-btn": ev, "ask-nav": ask, "status-btn": status })) {
       const el = $("#" + id);
       el.classList.toggle("active", on);
       if (on) el.setAttribute("aria-current", "page"); else el.removeAttribute("aria-current");
@@ -1051,7 +1071,7 @@
     }, true);
     // top bar: News goes back from whichever view is open; Status opens its page
     $("#news-btn").addEventListener("click", () => {
-      for (const sec of ["#brief-view", "#admin-view", "#status-view", "#ask-view", "#standards-view"]) {
+      for (const sec of ["#brief-view", "#admin-view", "#status-view", "#ask-view", "#standards-view", "#events-view"]) {
         if (!$(sec).hidden) $(sec).querySelector("button[id$='-back']").click();
       }
     });
@@ -1064,7 +1084,7 @@
       renderUsage();
     });
     $("#status-back").addEventListener("click", closeStatus);
-    for (const sec of ["#brief-view", "#admin-view", "#status-view", "#ask-view", "#standards-view"]) new MutationObserver(markNav).observe($(sec), { attributes: true, attributeFilter: ["hidden"] });
+    for (const sec of ["#brief-view", "#admin-view", "#status-view", "#ask-view", "#standards-view", "#events-view"]) new MutationObserver(markNav).observe($(sec), { attributes: true, attributeFilter: ["hidden"] });
     // the profile menu closes after a choice, or when you click elsewhere
     $$(".profile-menu button").forEach((b) => b.addEventListener("click", () => ($("#profile").open = false)));
     document.addEventListener("click", (e) => { if ($("#profile").open && !$("#profile").contains(e.target)) $("#profile").open = false; });
@@ -1332,6 +1352,21 @@
     });
     if (LINK.error) { $("#login-msg").textContent = "That link didn't work (" + LINK.error.replace(/\+/g, " ") + "). Use Forgot password to get a new one."; }
 
+    // ---- agree to the terms (shown after sign-in, before anything loads) ----
+    $("#terms-agree").addEventListener("change", (e) => { $("#terms-go").disabled = !e.target.checked; $("#terms-msg").textContent = ""; });
+    $("#terms-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!$("#terms-agree").checked) { $("#terms-msg").textContent = "Tick the box to continue."; return; }
+      $("#terms-go").disabled = true;
+      await api.acceptTerms();
+      await launch();
+    });
+    $("#terms-out").addEventListener("click", async () => {
+      await api.signOut();
+      if (DEMO) $("#terms-msg").textContent = "The tool can't be used without agreeing.";
+      else showLogin();
+    });
+
     // ---- set / change password ----
     $("#password-btn").addEventListener("click", () => openPassword("change"));
     $("#pw-dialog").addEventListener("close", async () => {
@@ -1398,16 +1433,30 @@
   }
 
   // ---------- start ----------
-  function showLogin() { $("#app").hidden = true; $("#login").hidden = false; }
+  function localTerms(set) {   // the version agreed to in this browser, per email
+    const k = TERMS_KEY + ":" + (state.user?.email || "").toLowerCase();
+    try { if (set) localStorage.setItem(k, set); return localStorage.getItem(k) || ""; } catch { return ""; }   // private mode: asks every time
+  }
+  function showLogin() { $("#app").hidden = true; $("#terms").hidden = true; $("#login").hidden = false; }
+  function showTerms() {
+    $("#login").hidden = true; $("#app").hidden = true; $("#terms").hidden = false;
+    const box = $("#terms-agree"); box.checked = false; $("#terms-go").disabled = true; $("#terms-msg").textContent = "";
+    box.focus();
+  }
   async function start() {
-    $("#login").hidden = true; $("#app").hidden = false;
+    $("#login").hidden = true;
+    if (!(await api.termsOk())) return showTerms();   // nothing is loaded until the terms are agreed to
+    await launch();
+  }
+  async function launch() {
+    $("#terms").hidden = true; $("#app").hidden = false;
     $("#demo-banner").hidden = !DEMO;
     await api.loadRole();
     if (LINK.type === "invite" || LINK.type === "recovery") { openPassword(LINK.type); LINK.type = ""; }
     await reload();
     state.openFromHash?.();
     // links from the other pages land on a view: index.html#brief, #ask, #status, #admin, #password
-    const views = { "#brief": "#brief-btn", "#standards": "#standards-btn", "#ask": "#ask-nav", "#status": "#status-btn", "#admin": "#admin-btn" };
+    const views = { "#brief": "#brief-btn", "#standards": "#standards-btn", "#events": "#events-btn", "#ask": "#ask-nav", "#status": "#status-btn", "#admin": "#admin-btn" };
     if (views[location.hash]) $(views[location.hash]).click();
     if (location.hash === "#password") openPassword("change");
   }

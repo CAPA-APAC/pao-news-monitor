@@ -1,0 +1,88 @@
+"""The Events tab: flagship conferences of the PAOs, kept in public.pao_events (update-25.sql, seed-events.sql).
+Text checks on the SQL and on how the tab is wired into the page."""
+import csv
+import re
+from datetime import date
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+WEB = ROOT / "web"
+SQL = (ROOT / "supabase" / "update-25.sql").read_text()
+SEED = (ROOT / "supabase" / "seed-events.sql").read_text()
+JS = (WEB / "events.js").read_text()
+HTML = (WEB / "index.html").read_text()
+APP = (WEB / "app.js").read_text()
+
+ROW = re.compile(r"^\s*\('([^']+)', '((?:[^']|'')+)', '(\d{4}-\d{2}-\d{2})'::date, (?:'(\d{4}-\d{2}-\d{2})'::date|null::date), .*'(confirmed|provisional|cancelled)', ", re.M)
+
+
+def seed_rows():
+    return ROW.findall(SEED)
+
+
+def test_sql_is_private_and_safe_to_run_twice():
+    assert "create table if not exists public.pao_events" in SQL
+    assert "enable row level security" in SQL and "revoke all on public.pao_events from anon" in SQL
+    assert "has_access()" in SQL and "has_perm('add_items')" in SQL
+    assert SQL.count("drop policy if exists") == 2
+    assert "pao_events_dates" in SQL and "end_date >= start_date" in SQL
+    assert "'provisional'" in SQL and "'cancelled'" in SQL
+    assert "unique index if not exists pao_events_once" in SQL
+
+
+def test_seed_skips_unknown_pao_and_never_overwrites():
+    assert "join public.paos p on p.id = v.pao_id" in SEED
+    assert "on conflict (pao_id, title, start_date) do nothing" in SEED
+
+
+def test_seed_rows_are_valid_and_use_real_pao_ids():
+    ids = {r["id"] for r in csv.DictReader(open(ROOT / "config" / "paos.csv", encoding="utf-8"))}
+    rows = seed_rows()
+    assert len(rows) == SEED.count("\n  ('") == 28
+    seen = set()
+    for pao, title, start, end, status in rows:
+        assert pao in ids or pao in {"mia", "isca"}, pao   # mia and isca are added by update-19.sql
+        s = date.fromisoformat(start)
+        if end:
+            assert date.fromisoformat(end) >= s, title
+        assert (pao, title, start) not in seen
+        seen.add((pao, title, start))
+    # a provisional date has no end day: the first of the month is a placeholder
+    for pao, title, start, end, status in rows:
+        if status == "provisional":
+            assert start.endswith("-01") and not end, title
+
+
+def test_seed_has_the_headline_events():
+    for needle in ("World Congress of Accountants", "WOFA", "MIA International Accountants Conference", "ENGAGE", "Spring Meetings"):
+        assert needle in SEED
+
+
+def test_tab_is_in_the_page():
+    assert 'id="events-btn"' in HTML and 'id="events-view"' in HTML
+    for ident in ("ev-list", "ev-calendar", "ev-orgs", "ev-form-dialog", "ev-detail-dialog", "ev-add", "events-back", "ev-groups", "ev-pao", "ev-q", "ev-past"):
+        assert f'id="{ident}"' in HTML, ident
+    assert HTML.index('id="events-btn"') > HTML.index('id="standards-btn"')
+    assert '<script src="events.js">' in HTML
+
+
+def test_every_other_view_hides_the_events_view():
+    for name in ("app.js", "ask-ai.js", "brief.js", "standards.js"):
+        assert '"#events-view"' in (WEB / name).read_text(), name
+    assert '$("#events-view").hidden = true' in (WEB / "manage.js").read_text()
+    assert '"events-btn": ev' in APP and '"#events": "#events-btn"' in APP
+    # every place that lists the other sections lists this one too
+    assert APP.count("#standards-view") == APP.count("#events-view")
+
+
+def test_editing_needs_the_add_items_permission_and_the_table_is_read_with_rls():
+    assert 'A.can("add_items")' in JS
+    assert 'from("pao_events")' in JS
+    assert "ev_anchor" in JS
+
+
+def test_demo_data_has_sample_events():
+    import json
+    d = json.loads((WEB / "demo-data.json").read_text())
+    assert d["ev_anchor"] and 5 <= len(d["pao_events"]) <= 15
+    assert all(e["title"].startswith("SAMPLE") for e in d["pao_events"])
