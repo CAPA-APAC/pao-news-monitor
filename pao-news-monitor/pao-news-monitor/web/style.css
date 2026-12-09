@@ -837,8 +837,8 @@ span.std-node { cursor: default; }
   .g-member { --tc: #6fa8e8; } .g-associate { --tc: #5fc3d0; } .g-affiliate { --tc: #a597e6; } .g-regional-network { --tc: #6cc08b; } .g-stakeholder { --tc: #e0a84a; }
 }
 .events-view[hidden] { display: none; }
-.ev-month h3 { margin: 0 0 6px; }
-.ev-row .ev-name { font-weight: 600; }
+.ev-month-h { margin: 14px 0 4px 6px; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.ev-month-h:first-of-type { margin-top: 8px; }
 .is-cancelled { opacity: .6; }
 .is-cancelled .ev-name, .std-ev.is-cancelled .std-ev-t { text-decoration: line-through; }
 #ev-form, #ev-detail { grid-template-columns: minmax(0, 1fr); }
