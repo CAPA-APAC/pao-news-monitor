@@ -2,6 +2,10 @@
 
 Plain-language log of what changed and why, for anyone who isn't reading the code. One entry per fix or feature, newest first. See the User Guide for how to use each thing; see `_bmad-output/.../addendum.md` for technical detail.
 
+## 2026-12-09 — News tab: sort by PAO (A-Z), now the default
+- **The Sort menu on the News tab has a new choice, "By PAO (A-Z)", and it is what you see first.** Organisations are listed alphabetically, with each one's newest article first. "Newest" and "Oldest" work as before (organisations ordered by their newest or oldest article).
+- Your choice is remembered in your browser. Anyone who had picked "Oldest" or "Newest" before keeps that choice until they change it.
+
 ## 2026-12-09 — New Events tab: the big conferences of the member organisations
 - **A new Events tab** next to Projects lists the flagship conferences, congresses and summits of the organisations in the member list: World Congress of Accountants, WOFA, MIA International Accountants Conference, AICPA ENGAGE, ASOSAI, the World Bank Group and ADB meetings, and similar. Workshops, webinars and CPD seminars are left out.
 - **Two views:** a calendar with the upcoming events listed by month underneath it, and a list by organisation. Filter by kind of organisation (Members, Associates, Affiliates, Stakeholders, Regional networks), by one organisation, or search by name or city. Past events are hidden unless you tick "Show past events".
