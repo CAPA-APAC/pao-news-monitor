@@ -303,6 +303,44 @@ class SupabaseStore:
                   headers={"Prefer": "resolution=merge-duplicates,return=minimal"})
 
 
+    # ---- Events tab: the weekly search (supabase/update-25.sql + update-26.sql) ----
+    def events_ready(self):
+        try:
+            self._req("GET", "/pao_events?select=id,source_url,suggest_start&limit=1")
+            self._req("GET", "/pao_event_series?select=id&limit=1")
+            return True
+        except RuntimeError:
+            return False
+
+    def event_series(self):
+        return self._req("GET", "/pao_event_series?select=*&active=is.true&order=last_checked_at.asc.nullsfirst").json()
+
+    def pao_events(self):
+        rows = []
+        for start in range(0, 20000, 1000):
+            got = self._req("GET", "/pao_events?select=id,pao_id,title,start_date,end_date,city,country,url,status,source,"
+                                   "suggest_start,suggest_end,suggest_ignored&order=id",
+                            headers={"Range": f"{start}-{start + 999}"}).json()
+            rows += got
+            if len(got) < 1000:
+                break
+        return rows
+
+    def add_pao_event(self, row):
+        """Insert one event; True when it was added (False when the same event was already there)."""
+        got = self._req("POST", "/pao_events?on_conflict=pao_id,title,start_date", json=row,
+                        headers={"Prefer": "resolution=ignore-duplicates,return=representation"}).json()
+        return bool(got)
+
+    def update_pao_event(self, event_id, patch):
+        if event_id is None:
+            return
+        self._req("PATCH", f"/pao_events?id=eq.{int(event_id)}", json=patch, headers={"Prefer": "return=minimal"})
+
+    def mark_event_series(self, series_id, at, result):
+        self._req("PATCH", f"/pao_event_series?id=eq.{quote(series_id, safe='')}",
+                  json={"last_checked_at": at, "last_result": result}, headers={"Prefer": "return=minimal"})
+
 class JsonStore:
     """Dry-run store: everything goes to data/local.json so you can look at it."""
 
@@ -476,6 +514,35 @@ class JsonStore:
         self.data.setdefault("std_scanned", {}).update({r["item_id"]: r["events"] for r in rows})
         self._save()
 
+
+    def events_ready(self):
+        return True
+
+    def event_series(self):
+        return [dict(r) for r in self.data.get("pao_event_series", []) if r.get("active", True)]
+
+    def pao_events(self):
+        return [dict(r) for r in self.data.get("pao_events", [])]
+
+    def add_pao_event(self, row):
+        rows = self.data.setdefault("pao_events", [])
+        if any(r["pao_id"] == row["pao_id"] and r["title"] == row["title"] and r["start_date"] == row["start_date"] for r in rows):
+            return False
+        rows.append({**row, "id": max([r["id"] for r in rows] or [0]) + 1})
+        self._save()
+        return True
+
+    def update_pao_event(self, event_id, patch):
+        for r in self.data.get("pao_events", []):
+            if r["id"] == event_id:
+                r.update(patch)
+        self._save()
+
+    def mark_event_series(self, series_id, at, result):
+        for r in self.data.get("pao_event_series", []):
+            if r["id"] == series_id:
+                r.update(last_checked_at=at, last_result=result)
+        self._save()
 
 def get_store(dry_run=False):
     url = os.environ.get("SUPABASE_URL", "").strip()

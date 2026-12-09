@@ -6,6 +6,13 @@ Plain-language log of what changed and why, for anyone who isn't reading the cod
 - Each PAO's name above its articles now sits on a shaded bar with a crimson edge, in larger bold type, and the article count is a small pill. It no longer blends in with the headlines underneath. Works in dark mode and on phones.
 - **Expand all / Collapse all** buttons are back above the list (next to Select) when you are looking at All PAOs. They open or fold every PAO in one click, and the choice is remembered when the list refreshes.
 
+## 2026-12-10 — Events tab: a weekly search adds the next dates by itself
+- **Every Thursday** (11:23 Malaysia time) the collector looks up the next edition of 24 big conferences, from each organiser's own event page and a news search, and the AI reads what it finds. It also looks for the ones with no dates yet: INCOSAI 2028, PAFA Africa Congress, AFA.
+- **New editions are added automatically with a dotted outline** and an "Auto-found" label, like the Projects tab. Open one and click **Looks right** once you have checked the organiser's page, or **Edit** it. A month-only announcement is added as "Dates to be confirmed".
+- **Checked in code, not trusted:** a date is only accepted if it is real, in the future, no more than 10 days long, and the words it was read from really appear in the page or headline the AI was shown.
+- **Your events are safe.** Events your team typed, or from the starter list, are never changed by the search. If it finds different dates they appear as "New dates suggested" on that event, with **Use these dates** or **Ignore** (an ignored suggestion is not offered again). Nothing is ever deleted.
+- **To switch it on:** run `supabase/update-26.sql` and then `supabase/seed-event-series.sql` in Supabase > SQL Editor (both safe to run again). Run the **Events** workflow once from the Actions tab to try it. It uses the same AI keys as the Brief, about 25 small AI requests a week.
+
 ## 2026-12-09 — News tab: sort by PAO (A-Z), now the default
 - **The Sort menu on the News tab has a new choice, "By PAO (A-Z)", and it is what you see first.** Organisations are listed alphabetically, with each one's newest article first. "Newest" and "Oldest" work as before (organisations ordered by their newest or oldest article).
 - Your choice is remembered in your browser. Anyone who had picked "Oldest" or "Newest" before keeps that choice until they change it.

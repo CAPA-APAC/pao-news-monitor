@@ -1,0 +1,45 @@
+name: Events
+
+on:
+  schedule:
+    - cron: "23 3 * * 4"   # every Thursday at 11:23 Malaysia time (03:23 UTC); GitHub may start it up to ~30 min late
+  workflow_dispatch:         # "Run workflow" button on the Actions tab
+    inputs:
+      only:
+        description: "Optional: only these conferences, comma-separated ids from the pao_event_series table (e.g. wofa,mia-conf)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: events
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: pao-news-monitor/pao-news-monitor
+
+jobs:
+  events:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Search for the next dates of the big conferences
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          # free AI providers, tried in order (the same repository secrets as the Brief)
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_AI_TOKEN: ${{ secrets.CF_AI_TOKEN }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          ONLY: ${{ github.event.inputs.only }}
+        run: python -m collector.events_scan --only "$ONLY"
