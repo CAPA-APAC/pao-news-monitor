@@ -33,6 +33,9 @@
     return data;
   }
 
+  // other pages (Brief > Send now) can start a workflow without a button of their own here
+  A.startWorkflow = (workflow) => call({ action: "start", workflow });
+
   function show(wf, text, kind, link) {
     const el = $(JOBS[wf].status);
     el.hidden = !text;

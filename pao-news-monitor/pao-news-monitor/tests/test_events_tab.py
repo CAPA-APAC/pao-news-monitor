@@ -138,3 +138,11 @@ def test_the_send_check_runs_every_four_hours_and_the_page_says_so():
     send = (ROOT.parent.parent / ".github" / "workflows" / "send.yml").read_text()
     assert re.search(r'cron: "\d+ \*/4 \* \* \*"', send) and "*/10" not in send
     assert "10 minutes" not in (WEB / "brief.js").read_text() and "10 minutes" not in HTML
+
+
+def test_send_now_wakes_the_sender_through_the_run_workflow_function():
+    fn = (ROOT / "supabase" / "functions" / "run-workflow" / "index.ts").read_text()
+    assert 'send: "send.yml"' in fn
+    assert "A.startWorkflow" in (WEB / "run.js").read_text()
+    brief = (WEB / "brief.js").read_text()
+    assert 'A.startWorkflow("send")' in brief and brief.index('rpc("request_brief_send"') < brief.index('A.startWorkflow("send")')
