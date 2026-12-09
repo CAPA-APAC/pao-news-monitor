@@ -2,7 +2,7 @@
 
     python -m collector.send_brief
 
-Runs every 10 minutes (.github/workflows/send.yml). Picks up briefs an admin has
+Runs every 4 hours (.github/workflows/send.yml; can be started by hand from the Actions tab). Picks up briefs an admin has
 asked to send (Send to mailing list > Send now), emails them from the monitor's Gmail
 (GMAIL_ADDRESS / GMAIL_APP_PASSWORD) with everyone in BCC, and records the result.
 Replies go to the admin who pressed Send.
@@ -311,7 +311,7 @@ def cli():
         sys.exit("No database configured")
     try:
         store.briefs_to_send()
-    except RuntimeError as e:   # database not updated yet (update-6.sql): skip quietly instead of failing every 10 minutes
+    except RuntimeError as e:   # database not updated yet (update-6.sql): skip quietly instead of failing on every check
         print(f"::warning title=Send brief::Not ready - run supabase/update-6.sql ({str(e)[:150]})")
         return
     for bid, ok, detail in send_pending(store):

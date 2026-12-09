@@ -170,7 +170,7 @@
       · ${current.stats?.items ?? "?"} items in this period${current.edited_by ? ` · edited by ${esc(current.edited_by)} ${fmt(current.edited_at)}` : ""}
       ${current.status === "approved" ? ` · <b>approved</b> by ${esc(current.approved_by || "")} ${fmt(current.approved_at)}` : ""}
       ${current.sent_at ? ` · <b>sent</b> to ${current.sent_to ?? "?"} people by ${esc(current.sent_by || "")} ${fmt(current.sent_at)}` : ""}</p>
-      ${current.send_requested_at && !current.sent_at ? `<p class="send-state">Sending: queued by ${esc(current.send_requested_by || "")} at ${new Date(current.send_requested_at).toLocaleTimeString()}. It goes out within about 10 minutes - refresh to check.</p>` : ""}
+      ${current.send_requested_at && !current.sent_at ? `<p class="send-state">Sending: queued by ${esc(current.send_requested_by || "")} at ${new Date(current.send_requested_at).toLocaleTimeString()}. It goes out at the next check (every 4 hours, so it can take a while) - refresh to check.</p>` : ""}
       ${current.send_error ? `<p class="send-state bad">Sending failed: ${esc(current.send_error)}. Fix it and press Send to mailing list again.</p>` : ""}`;
     if (!editing) { editor = null; draftMd = null; textMode = false; }
     if (editing) {
@@ -301,7 +301,7 @@
     try {
       if (!A.DEMO) { const { error } = await A.db.rpc("request_brief_send", { brief_id: current.id }); if (error) throw error; }
       Object.assign(current, { send_requested_at: new Date().toISOString(), send_requested_by: A.state.user?.email, send_error: null, sent_at: null });
-      $("#send-dialog").close(); draw(); A.toast("Queued - it will be emailed within about 10 minutes");
+      $("#send-dialog").close(); draw(); A.toast("Queued - it will be emailed at the next check (every 4 hours)");
     } catch (e) {
       A.toast(/request_brief_send|schema cache|does not exist/i.test(e.message) ? "Database needs updating: run supabase/update-6.sql" : "Couldn't send: " + e.message, true);
     }
