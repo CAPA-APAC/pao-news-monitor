@@ -88,3 +88,18 @@ def test_brief_uses_staff_label_else_ai_suggestion(tmp_path):
     got = {i["id"] for i in brief.gather(s, datetime(2026, 10, 19, tzinfo=timezone.utc))}
     assert got == {"a", "c"}
     assert brief.tier(s.data["items"]["a"]) == "high" and brief.tier(s.data["items"]["c"]) == "medium"
+
+
+def test_summary_is_saved_for_the_repeat_check_without_blanking_an_existing_one(tmp_path):
+    s = store_with(tmp_path, [{"id": "a", "pao_id": "icai", "title": "One"}, {"id": "b", "pao_id": "icai", "title": "Two", "ai_summary": "Brief wrote this."},
+                              {"id": "c", "pao_id": "icai", "title": "Three"}])
+    chain = FakeChain([json.dumps([
+        {"n": 1, "relevance": "low", "reason": "x", "summary": "ICAI announces new exam dates."},
+        {"n": 2, "relevance": "low", "reason": "y", "summary": "Something the relevance step wrote."},
+        {"n": 3, "relevance": "none", "reason": "z"}])])
+    relevance.suggest(s, chain=chain, now=NOW)
+    items = s.data["items"]
+    assert items["a"]["ai_summary"] == "ICAI announces new exam dates."
+    assert items["b"]["ai_summary"] == "Brief wrote this."          # never overwritten
+    assert not items["c"].get("ai_summary")                         # no summary given: left empty, not blanked
+    assert "summary" in chain.calls[0][0]                           # the AI is asked for it

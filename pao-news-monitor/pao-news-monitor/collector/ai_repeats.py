@@ -1,7 +1,7 @@
 """AI check for the same story told by several outlets (any language, however it is worded).
 
 stories.py catches repeats by comparing headline words. That misses a lot: outlets reword headlines, translate them,
-add a quote. After each collection this step shows the AI one organisation's recent headlines (last 30 days, including
+add a quote. After each collection this step shows the AI one organisation's recent items (last 14 days, with the AI's one-sentence summary of each, including
 the ones you removed) and asks which of them report the same story. The extra copies are hidden - saved as Removed,
 "by AI repeat check" - so you can bring any of them back from Filters > Show: Removed, and the same link is never
 asked about again.
@@ -9,7 +9,7 @@ asked about again.
 Never touched: anything you rated (High, Medium, Low or No relevance) or reviewed. Never removed: the best copy of a
 story (highest AI relevance, then the newest), unless you already dealt with that story - removed it or rated it
 "No relevance" - in which case every other copy goes too. Emails, leadership / contact notices and baseline items are
-ignored. Only organisations with something new in the last few days are checked (STORY_AI_DAYS, default 3).
+ignored. Only organisations with something new in the last few days are checked (STORY_AI_DAYS, default 2).
 Never fails a run: without an AI key, or when no model answers, nothing happens."""
 import os
 from datetime import timedelta
@@ -18,14 +18,14 @@ from .ai import AIUnavailable, Chain, parse_json
 from .common import clean, iso, log, now_utc
 
 REMOVED_BY = "AI repeat check"
-CONTEXT_DAYS = 30
-MAX_ITEMS = 120          # headlines shown to the AI per organisation (the newest)
+CONTEXT_DAYS = 14
+MAX_ITEMS = 60           # summaries (or headlines) shown to the AI per organisation (the newest)
 MAX_ORGS = 60            # organisations checked per run (those with the most new items first)
 SKIP_SOURCES = ("email", "page_watch")
 SKIP_KINDS = ("leadership", "contact")
 LEVEL = {"high": 3, "medium": 2, "low": 1, "none": 0}
 
-SYSTEM = """You find news items that report the SAME story. The items are headlines collected for one organisation, from many outlets, in any language.
+SYSTEM = """You find news items that report the SAME story. The items are collected for one organisation, from many outlets, in any language. Each line is a short summary of what happened (older items: just the headline).
 
 Two items are the same story only when they report the same specific event, announcement, appointment, publication, statement or result - even if the headline is worded differently, translated, or from another outlet.
 They are NOT the same story when they are just about the same organisation or topic, or are different developments of one ongoing matter (for example a consultation opening and, later, its results), or are different people or events of the same kind.
@@ -74,7 +74,10 @@ def plan(members):
 
 def _line(n, r):
     date = (r.get("published_at") or r.get("first_seen_at") or "")[:10]
-    return f"{n}. [{date} | {clean(r.get('source_name') or r.get('source') or '', 40)}] {clean(r.get('title'), 220)}"
+    # the AI's one-sentence "what happened" (written when the item was labelled) says more than a headline;
+    # older items without one fall back to the headline
+    text = clean(r.get("ai_summary"), 300) or clean(r.get("title"), 220)
+    return f"{n}. [{date} | {clean(r.get('source_name') or r.get('source') or '', 40)}] {text}"
 
 
 def parse_groups(text, size):
@@ -112,9 +115,9 @@ def sweep(store, chain=None, now=None, days=None):
 def _sweep(store, chain, now, days):
     now = now or now_utc()
     try:
-        days = int(days if days is not None else os.environ.get("STORY_AI_DAYS") or 3)
+        days = int(days if days is not None else os.environ.get("STORY_AI_DAYS") or 2)
     except ValueError:
-        days = 3
+        days = 2
     chain = chain or Chain()
     if not chain.chain("fast"):
         return "AI repeat check: skipped (no AI key available to the collector)"
