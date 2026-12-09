@@ -15,3 +15,9 @@ def test_groups_are_alphabetical_by_pao_when_sorted_by_pao():
 
 def test_choice_is_remembered_and_validated():
     assert "sortOk(el.value) ? el.value" in APP and "if (sortOk(v)) state.sort = v" in APP
+
+
+def test_expand_all_and_collapse_all_buttons_are_wired():
+    app = (Path(__file__).resolve().parent.parent / "web" / "app.js").read_text(encoding="utf-8")
+    assert 'data-grp-all="open"' in app and 'data-grp-all="close"' in app
+    assert "closedGrps.add(d.dataset.grp)" in app and "closedGrps.delete(d.dataset.grp)" in app

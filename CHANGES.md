@@ -2,6 +2,10 @@
 
 Plain-language log of what changed and why, for anyone who isn't reading the code. One entry per fix or feature, newest first. See the User Guide for how to use each thing; see `_bmad-output/.../addendum.md` for technical detail.
 
+## 2026-12-10 — News tab: PAO names stand out, Expand all / Collapse all
+- Each PAO's name above its articles now sits on a shaded bar with a crimson edge, in larger bold type, and the article count is a small pill. It no longer blends in with the headlines underneath. Works in dark mode and on phones.
+- **Expand all / Collapse all** buttons are back above the list (next to Select) when you are looking at All PAOs. They open or fold every PAO in one click, and the choice is remembered when the list refreshes.
+
 ## 2026-12-10 — Events tab: a weekly search adds the next dates by itself
 - **Every Thursday** (11:23 Malaysia time) the collector looks up the next edition of 24 big conferences, from each organiser's own event page and a news search, and the AI reads what it finds. It also looks for the ones with no dates yet: INCOSAI 2028, PAFA Africa Congress, AFA.
 - **New editions are added automatically with a dotted outline** and an "Auto-found" label, like the Projects tab. Open one and click **Looks right** once you have checked the organiser's page, or **Edit** it. A month-only announcement is added as "Dates to be confirmed".
