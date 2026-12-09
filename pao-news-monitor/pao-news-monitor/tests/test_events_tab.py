@@ -86,3 +86,10 @@ def test_demo_data_has_sample_events():
     d = json.loads((WEB / "demo-data.json").read_text())
     assert d["ev_anchor"] and 5 <= len(d["pao_events"]) <= 15
     assert all(e["title"].startswith("SAMPLE") for e in d["pao_events"])
+
+
+def test_calendar_comes_first_with_the_list_under_it_and_no_list_button():
+    assert 'data-ev-view="list"' not in HTML
+    assert HTML.index('id="ev-calendar"') < HTML.index('id="ev-list"')
+    assert 'view: "calendar"' in JS
+    assert "renderCalendar(); renderList();" in JS

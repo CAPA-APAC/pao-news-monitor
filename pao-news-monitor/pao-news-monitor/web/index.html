@@ -233,15 +233,13 @@
           </label>
           <label class="std-select" id="ev-past-wrap"><input id="ev-past" type="checkbox"> Show past events</label>
           <div class="std-views" role="group" aria-label="View">
-            <button class="btn small" type="button" data-ev-view="list" aria-pressed="true">List</button>
-            <button class="btn small" type="button" data-ev-view="calendar" aria-pressed="false">Calendar</button>
+            <button class="btn small" type="button" data-ev-view="calendar" aria-pressed="true">Calendar</button>
             <button class="btn small" type="button" data-ev-view="orgs" aria-pressed="false">By organisation</button>
           </div>
         </div>
         <p class="muted small std-note"><span class="std-auto-sample" aria-hidden="true"></span> A dashed outline means the organiser hasn't confirmed the dates yet.</p>
       </div>
-      <div id="ev-list"></div>
-      <div id="ev-calendar" hidden>
+      <div id="ev-calendar">
         <div class="panel std-cal-panel">
           <div class="std-cal-head">
             <div class="std-cal-nav">
@@ -255,6 +253,7 @@
           <div class="table-wrap std-cal-wrap" id="ev-cal" tabindex="0" role="region" aria-label="Events calendar"></div>
         </div>
       </div>
+      <div id="ev-list"></div>
       <div id="ev-orgs" hidden></div>
     </section>
 
