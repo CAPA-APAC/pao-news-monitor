@@ -30,7 +30,7 @@
   const icon = (size = 14) => `<svg class="std-icon" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON}</svg>`;
 
   const now = new Date();
-  const S = { events: [], error: "", loaded: false, view: "list", month: { y: now.getFullYear(), m: now.getMonth() },
+  const S = { events: [], error: "", loaded: false, view: "calendar", month: { y: now.getFullYear(), m: now.getMonth() },
     q: "", pao: "", group: "", past: false, demo: null, openPaos: new Set(), closedAll: false };
 
   // ---------- data ----------
@@ -94,7 +94,7 @@
     $("#ev-q").value = S.q;
     $("#ev-past").checked = S.past;
     for (const b of $$("[data-ev-view]")) b.setAttribute("aria-pressed", String(b.dataset.evView === S.view));
-    $("#ev-past-wrap").hidden = S.view === "calendar";   // the calendar shows every month, so "past" has no meaning there
+    $("#ev-past-wrap").hidden = S.view === "orgs";   // the list under the calendar hides past events unless ticked
   }
 
   // ---------- list ----------
@@ -167,16 +167,21 @@
       }).join("") || `<p class="muted">No organisations match.</p>`);
   }
 
+  // The calendar comes first with the upcoming list under it; "By organisation" replaces both.
+  function paint() {
+    $("#ev-calendar").hidden = S.view !== "calendar";
+    $("#ev-list").hidden = S.view !== "calendar";
+    $("#ev-orgs").hidden = S.view !== "orgs";
+    if (S.view === "calendar") { renderCalendar(); renderList(); } else renderByOrg();
+  }
+
   function render() {
     if ($("#events-view").hidden) return;
     $("#ev-error").hidden = !S.error;
     $("#ev-error").textContent = S.error;
     for (const b of $$(".ev-edit-only")) b.hidden = !canEdit() || !!S.error;
     renderFilters();
-    $("#ev-list").hidden = S.view !== "list";
-    $("#ev-calendar").hidden = S.view !== "calendar";
-    $("#ev-orgs").hidden = S.view !== "orgs";
-    if (S.view === "list") renderList(); else if (S.view === "calendar") renderCalendar(); else renderByOrg();
+    paint();
   }
 
   // ---------- dialogs ----------
@@ -290,7 +295,7 @@
     $("#ev-past").addEventListener("change", (e) => { S.past = e.target.checked; render(); });
     $("#ev-q").addEventListener("input", (e) => {
       S.q = e.target.value;
-      if (S.view === "list") renderList(); else if (S.view === "calendar") renderCalendar(); else renderByOrg();   // keep the focus in the box
+      paint();   // keep the focus in the box
     });
     const step = (n) => { const d = new Date(S.month.y, S.month.m + n, 1); S.month = { y: d.getFullYear(), m: d.getMonth() }; render(); };
     $("#ev-prev").addEventListener("click", () => step(-1));
