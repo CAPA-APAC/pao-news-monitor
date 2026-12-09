@@ -132,3 +132,9 @@ def test_dotted_rows_and_confirm_buttons_are_in_the_tab():
     assert "the weekly search found them and nobody has checked yet" in HTML
     demo = __import__("json").loads((WEB / "demo-data.json").read_text())["pao_events"]
     assert any(e.get("source") == "auto" for e in demo) and any(e.get("suggest_start") for e in demo)
+
+
+def test_the_send_check_runs_every_four_hours_and_the_page_says_so():
+    send = (ROOT.parent.parent / ".github" / "workflows" / "send.yml").read_text()
+    assert re.search(r'cron: "\d+ \*/4 \* \* \*"', send) and "*/10" not in send
+    assert "10 minutes" not in (WEB / "brief.js").read_text() and "10 minutes" not in HTML

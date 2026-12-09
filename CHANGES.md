@@ -2,6 +2,10 @@
 
 Plain-language log of what changed and why, for anyone who isn't reading the code. One entry per fix or feature, newest first. See the User Guide for how to use each thing; see `_bmad-output/.../addendum.md` for technical detail.
 
+## 2026-12-10 — Brief: recap text kept off the GitHub run page, send check every 4 hours
+- When the Brief workflow ran, it printed the whole recap on the GitHub Actions run page. It now prints only the counts and which AI models were used. The recap itself stays in your database and on the Brief tab.
+- **The send check now runs every 4 hours** (it was every 10 minutes, though GitHub often ran it hours apart anyway). A brief you queue goes out at the next check, and the Brief tab says so. To send straight away, open GitHub > Actions > **Send brief** > **Run workflow**.
+
 ## 2026-12-10 — News tab: PAO names stand out, Expand all / Collapse all
 - Each PAO's name above its articles now sits on a shaded bar with a crimson edge, in larger bold type, and the article count is a small pill. It no longer blends in with the headlines underneath. Works in dark mode and on phones.
 - **Expand all / Collapse all** buttons are back above the list (next to Select) when you are looking at All PAOs. They open or fold every PAO in one click, and the choice is remembered when the list refreshes.

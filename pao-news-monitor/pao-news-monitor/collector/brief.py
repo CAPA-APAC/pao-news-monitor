@@ -475,7 +475,8 @@ def cli(argv=None):
     path = os.environ.get("GITHUB_STEP_SUMMARY")
     if path:
         with open(path, "a", encoding="utf-8") as f:
-            f.write(f"### {msg}\n\n" + "\n".join(f"- {n}" for n in s["notes"]) + "\n\n" + row["content"] + "\n")
+            # counts and model notes only: the recap text itself stays in Supabase, not on the GitHub run page
+            f.write(f"### {msg}\n\n" + "\n".join(f"- {n}" for n in s["notes"]) + "\n")
 
 
 if __name__ == "__main__":

@@ -1,10 +1,11 @@
 name: Send brief
 
 # Emails approved weekly briefs that an admin has asked to send (Weekly brief > Send to mailing list).
-# Checks every 10 minutes; finishes in seconds when there is nothing to send.
+# Checks every 4 hours (a queued brief goes out at the next check); finishes in seconds when there is nothing to send.
+# To send sooner: Actions > Send brief > Run workflow.
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "7 */4 * * *"
   workflow_dispatch:
 
 permissions:
