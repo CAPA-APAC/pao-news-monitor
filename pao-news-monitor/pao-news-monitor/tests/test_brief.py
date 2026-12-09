@@ -363,3 +363,10 @@ def test_build_for_a_picked_range_titles_and_dates_it(tmp_path):
     row = brief.build(store, chain=NoAI(), fetcher=lambda *a, **k: None, window=(start, end))
     assert row["content"].startswith("# 4-day recap\n**2 Oct – 5 Oct 2026**")
     assert row["period_start"].startswith("2026-10-02") and row["period_end"].startswith("2026-10-06")
+
+
+def test_the_run_page_gets_counts_only_never_the_recap_text():
+    import inspect
+    src = inspect.getsource(brief.cli)
+    block = src[src.index("GITHUB_STEP_SUMMARY"):]
+    assert 'row["content"]' not in block
