@@ -2,6 +2,13 @@
 
 Plain-language log of what changed and why, for anyone who isn't reading the code. One entry per fix or feature, newest first. See the User Guide for how to use each thing; see `_bmad-output/.../addendum.md` for technical detail.
 
+## 2026-12-09 — The AI repeat check now compares what happened, not headlines
+- **Why:** it only saw each article's headline, so reworded or translated copies of one story were missed, and it re-sent a month of headlines for every organisation, several days running.
+- **Now:** when the AI labels a new article's relevance, it also writes one plain English sentence on what actually happened (who, what, the figures). The repeat check compares those sentences, so the same event told by different outlets or in Korean, Japanese or Chinese looks the same to it. Articles collected before this change are still compared by headline.
+- **Cheaper:** it looks back 14 days (was 30), shows at most 60 items per organisation (was 120), and checks an organisation when it has something new in the last 2 days (was 3), so the same items are not sent three days in a row.
+- The summary is saved as the article's AI summary. The brief's own summary is never overwritten. Your ratings are still never touched, and anything the AI hides can be restored from Filters > Show: Removed.
+- Nothing to run in Supabase. It takes effect from the next collection.
+
 ## 2026-12-09 — New Events tab: the big conferences of the member organisations
 - **A new Events tab** next to Projects lists the flagship conferences, congresses and summits of the organisations in the member list: World Congress of Accountants, WOFA, MIA International Accountants Conference, AICPA ENGAGE, ASOSAI, the World Bank Group and ADB meetings, and similar. Workshops, webinars and CPD seminars are left out.
 - **Two views:** a calendar with the upcoming events listed by month underneath it, and a list by organisation. Filter by kind of organisation (Members, Associates, Affiliates, Stakeholders, Regional networks), by one organisation, or search by name or city. Past events are hidden unless you tick "Show past events".

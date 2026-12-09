@@ -57,7 +57,9 @@ Caps (apply by default):
 - CAPA is regional: one country's domestic matter is low unless it has a clear regional or profession-wide angle.
 
 Reply with JSON only: a list of {"n": <item number>, "relevance": "high"|"medium"|"low"|"none",
-"reason": "<one sentence, max 25 words, on the practical consequence for CAPA or why it is low/none>"}.
+"reason": "<one sentence, max 25 words, on the practical consequence for CAPA or why it is low/none>",
+"summary": "<one plain sentence, max 30 words, in English: what actually happened - who did what, with the names and figures. Facts only, no opinion>"}.
+Write each summary so that two items about the same event get nearly the same summary, whatever language or outlet they came from.
 One entry per item, in order."""
 
 
@@ -102,12 +104,12 @@ def _ask_batches(chain, items, paos_by_id, system, size, out):
             level = str(obj.get("relevance") or "").strip().lower()
             level = {"no": "none", "med": "medium", "not relevant": "none"}.get(level, level)
             if level in LEVELS:
-                out[it["id"]] = (level, clean(str(obj.get("reason") or ""), 300) or None, model)
+                out[it["id"]] = (level, clean(str(obj.get("reason") or ""), 300) or None, model, clean(str(obj.get("summary") or ""), 300) or None)
     return True
 
 
 def classify(chain, items, paos_by_id, system):
-    """Ask the AI in batches. Returns {item_id: (level, reason, model)}; stops quietly if no model answers.
+    """Ask the AI in batches. Returns {item_id: (level, reason, model, summary)}; stops quietly if no model answers.
     Models sometimes skip an entry or return a cut-off answer for a big batch, so anything left out gets one more
     go in small batches before it is left for the next run."""
     out = {}
@@ -144,7 +146,16 @@ def suggest(store, chain=None, now=None):
         store.save_item_ai([
             {"id": i, "pao_id": by_id[i]["pao_id"], "source": by_id[i]["source"], "title": by_id[i]["title"],
              "ai_relevance": level, "ai_relevance_reason": reason, "ai_relevance_model": model, "ai_relevance_at": at}
-            for i, (level, reason, model) in got.items()])
+            for i, (level, reason, model, _summary) in got.items()])
+        # the one-sentence "what happened" feeds the AI repeat check (headlines alone miss reworded and translated copies).
+        # Separate save so an item with no summary never has an existing one blanked; the brief's own summary is kept.
+        sums = [{"id": i, "pao_id": by_id[i]["pao_id"], "source": by_id[i]["source"], "title": by_id[i]["title"], "ai_summary": summary}
+                for i, (_l, _r, _m, summary) in got.items() if summary and not by_id[i].get("ai_summary")]
+        if sums:
+            try:
+                store.save_item_ai(sums)
+            except Exception as e:  # noqa: BLE001  (never lose the relevance labels over a summary)
+                log.warning("AI summaries not saved: %s", e)
     counts = {lv: sum(1 for v in got.values() if v[0] == lv) for lv in LEVELS}
     left = len(items) - len(got)
     return (f"AI relevance: labelled {len(got)} item(s) - {counts['high']} high, {counts['medium']} medium, "
