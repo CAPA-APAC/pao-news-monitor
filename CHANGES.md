@@ -2,6 +2,9 @@
 
 Plain-language log of what changed and why, for anyone who isn't reading the code. One entry per fix or feature, newest first. See the User Guide for how to use each thing; see `_bmad-output/.../addendum.md` for technical detail.
 
+## 2026-12-10 — News tab: PAO names stand out from the headlines
+- Each PAO's name above its articles now sits on a shaded bar with a crimson edge, in larger bold type, and the article count is a small pill. It no longer blends in with the headlines underneath. Works in dark mode and on phones.
+
 ## 2026-12-09 — News tab: sort by PAO (A-Z), now the default
 - **The Sort menu on the News tab has a new choice, "By PAO (A-Z)", and it is what you see first.** Organisations are listed alphabetically, with each one's newest article first. "Newest" and "Oldest" work as before (organisations ordered by their newest or oldest article).
 - Your choice is remembered in your browser. Anyone who had picked "Oldest" or "Newest" before keeps that choice until they change it.
