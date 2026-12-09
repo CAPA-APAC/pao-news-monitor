@@ -4,7 +4,8 @@ Plain-language log of what changed and why, for anyone who isn't reading the cod
 
 ## 2026-12-10 — Brief: recap text kept off the GitHub run page, send check every 4 hours
 - When the Brief workflow ran, it printed the whole recap on the GitHub Actions run page. It now prints only the counts and which AI models were used. The recap itself stays in your database and on the Brief tab.
-- **The send check now runs every 4 hours** (it was every 10 minutes, though GitHub often ran it hours apart anyway). A brief you queue goes out at the next check, and the Brief tab says so. To send straight away, open GitHub > Actions > **Send brief** > **Run workflow**.
+- **Send now starts the sender straight away.** Before, it only queued the brief and waited for GitHub's timer, which ran hours late (one brief took 2h 30m). It now uses the same hidden helper as Update news and Create brief, so the email goes out within a couple of minutes. The timer still runs every 4 hours as a safety net.
+- **One-time step:** the `run-workflow` function in Supabase must be updated to know about Send brief (see below), otherwise Send now behaves as before.
 
 ## 2026-12-10 — News tab: PAO names stand out, Expand all / Collapse all
 - Each PAO's name above its articles now sits on a shaded bar with a crimson edge, in larger bold type, and the article count is a small pill. It no longer blends in with the headlines underneath. Works in dark mode and on phones.

@@ -1,6 +1,7 @@
-// Run-from-the-site: lets an ADMIN start two GitHub Actions workflows from the tracker's pages:
+// Run-from-the-site: lets an ADMIN start three GitHub Actions workflows from the tracker's pages:
 //   "collect" = Update news  (.github/workflows/collect.yml)
 //   "brief"   = Create brief (.github/workflows/brief.yml), optionally for a From/To date range
+//   "send"    = Send brief   (.github/workflows/send.yml): "Send now" on the Brief tab starts it straight away
 // and see whether the latest run is still going.
 //
 // Why a function: the page is public static files, so it can never hold a GitHub token. The token lives only
@@ -15,7 +16,7 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const DEFAULT_REPO = "bot8cyh-CAPA/pao-news-monitor";
-const FILES: Record<string, string> = { collect: "collect.yml", brief: "brief.yml" };
+const FILES: Record<string, string> = { collect: "collect.yml", brief: "brief.yml", send: "send.yml" };
 const MAX_RANGE_DAYS = 92;   // same cap as collector/brief.py
 
 const CORS = {
