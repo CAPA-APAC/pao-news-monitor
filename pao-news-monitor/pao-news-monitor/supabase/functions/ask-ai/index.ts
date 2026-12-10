@@ -14,7 +14,7 @@
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { COLLABORATION_GUIDELINES } from "./capa_context.ts";
-import { dedupe, type Item, pickForTopic, questionWindowDays, rank, when, withinDays } from "./select.ts";
+import { dedupe, isCollaborationQuestion, type Item, pickForTopic, questionWindowDays, rank, when, withinDays } from "./select.ts";
 import { isLeadershipQuestion, type Leader, type LeaderPage, leadersBlock, regionLeadersBlock } from "./leaders.ts";
 
 // Evidence rules (added after a whole-region answer invented a membership count and called an item "today"):
@@ -24,7 +24,20 @@ given, what that section says). Do not add figures, counts, membership \
 numbers or background facts that no item supports (for example how many organisations a development affects, or what \
 a publication "usually" leads to). If you add general knowledge, put it under the heading "General background (not from \
 the items)". Use the dates shown in the item list; do not call an item "today" or "yesterday" unless its date says so. \
-Write plain text, lists and tables. Never write HTML tags such as <br>.`;
+Write plain text, lists and tables. Never write HTML tags such as <br>. \
+If several items are the same story (same headline or the same event reported more than once), treat them as ONE: \
+cite all their numbers together, for example [3, 7]. Never add a row, line or note about repeats or duplicates. \
+In a table every row fills every column; put any remark in a sentence below the table, never in a one-cell row.`;
+
+// "Who is collaborating?" got a table with one row per item, most saying "No external partner named". Only genuine
+// interactions belong in the answer; an item that shows none is left out, not listed as empty.
+const COLLABORATION_QUESTION_RULES = `This question asks who is working with whom. List ONLY items that show two or more \
+organisations actually doing something together: a signed MoU or agreement, a joint or co-hosted event or \
+publication, a visit or delegation, a meeting, or one body speaking at or hosting another's event or congress. Leave \
+out every item that shows no such interaction: do not give it a row and never write "no external partner named". \
+Give one row or bullet per genuine collaboration: who, with whom, where, when, and the item number. Most recent \
+first. If the items show only a few, list only those and say the sample shows few; if none, say plainly that none of \
+the items show a collaboration.`;
 
 // Staff-written background on one PAO (who they are, leaders, recent activity), kept apart from the numbered news
 // items. It is on file, not a live fact: say how old it is, and never give it an item number.
@@ -251,7 +264,7 @@ PAOs and key stakeholders in Asia-Pacific and international bodies such as IFAC 
 ${COLLABORATION_GUIDELINES}
 
 ${EVIDENCE_RULES}
-${leaders}
+${isCollaborationQuestion(question) ? COLLABORATION_QUESTION_RULES + "\n" : ""}${leaders}
 Whole-region questions: where the guidelines above talk about "the PAO", apply them across the organisations in \
 the items. Compare and contrast: name which organisations are doing what, note common patterns and differences, and \
 say where only one or two organisations show evidence. Each item starts with the organisation's abbreviation.
@@ -268,7 +281,7 @@ ${pao!.name} (${pao!.abbr ?? pao!.id}), ${pao!.grp ?? "Member"}, ${pao!.jurisdic
 ${COLLABORATION_GUIDELINES}
 
 ${EVIDENCE_RULES}
-${profileBlock(pao!)}${leaders}
+${isCollaborationQuestion(question) ? COLLABORATION_QUESTION_RULES + "\n" : ""}${profileBlock(pao!)}${leaders}
 Collected items about ${pao!.name} (most recent first, numbered for citation; this is ALL the \
 evidence you have - you cannot browse the web):
 ${numbered.length ? numbered.join("\n\n") : windowDays ? "(Nothing was collected for this PAO in the period the question asks about. Say so plainly.)" : "(No items collected yet for this PAO.)"}

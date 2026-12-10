@@ -12,10 +12,21 @@ export const norm = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "
 
 // Same story collected twice (two Google News searches, website + email...): keep one per PAO+headline,
 // preferring the copy staff reviewed.
+// Google News headlines end in the publisher ("Headline - Reuters"): the same story from two feeds differs only there.
+// Only a short, capitalised tail counts as a publisher, so "Budget 2026 - what accountants need to know" is left whole.
+export function storyKey(title: string): string {
+  const t = (title || "").trim();
+  const m = t.match(/^(.{12,}?)\s+[-–—|]\s+([^-–—|]{2,30})$/);
+  if (m) {
+    const words = m[2].trim().split(/\s+/);
+    if (words.length <= 3 && words.every((w) => /^[\p{Lu}\d]/u.test(w) || /^(of|the|and|&)$/i.test(w))) return norm(m[1]);
+  }
+  return norm(t);
+}
 export function dedupe(items: Item[]): Item[] {
   const best = new Map<string, Item>();
   for (const it of items) {
-    const key = `${it.pao_id}|${norm(it.title || "")}`;
+    const key = `${it.pao_id}|${storyKey(it.title || "")}`;
     const had = best.get(key);
     if (!had || (!had.relevance && it.relevance)) best.set(key, it);
   }
@@ -30,9 +41,19 @@ export const THEME_WORDS: Record<string, RegExp> = {
   sustainability: /\b(sustainab\w*|esg|climate|issb|nature|carbon|green|net zero|ifrs s[12])\b/i,
   talent: /\b(talent|students?|young|youth|recruit\w*|retention|workforce|skills?|pipeline|careers?|education|universit\w*)\b/i,
   ethics_standards: /\b(ethic\w*|iesba|iaasb|standards?|audit quality|assurance|independence|isa|isqm)\b/i,
+  // "who is collaborating and where?": organisations actually doing something together. Without this the question
+  // matched nothing and the model was handed the most recent items whatever they were about.
+  engagement: /\b(collaborat\w*|co-?operat\w*|partner\w*|mou|memorand\w*|agreement|joint\w*|visit\w*|deleg\w*|courtesy|meeting|met with|signed|host\w*|co-?organis\w*|congress|conference|summit|forum|roundtable|wcoa|acca|ifac|workshop|seminar|exchange)\b/i,
 };
+// Words that say outright that organisations are working together (a headline like "VACPA strengthen international
+// cooperation at IFAC, CAPA and WCOA 2026 career events in Korea"). They outrank the looser event words above, so
+// a question about collaboration is not filled with every conference notice.
+const STRONG_COLLAB = /\b(collaborat\w*|co-?operat\w*|partner\w*|mou|memorand\w*|joint\w*|alliance\w*|delegation\w*|courtesy|co-?organis\w*|co-?host\w*|signed|signs|signing|agreement)\b/i;
+// The question is about who is working with whom (the answer must then list only real interactions)
+export const isCollaborationQuestion = (q: string) =>
+  /\b(collaborat\w*|co-?operat\w*|partner\w*|mou|memorand\w*|working (?:together|with)|joint\w*|alliance\w*|visit\w*|deleg\w*)\b/i.test(q);
 const STOP = new Set(("the a an and or of in on to for with about across what which who how are is was were be been do does did " +
-  "there their them they this that these those any some region regional world global asia pacific capa pao paos " +
+  "who where when why whom there their them they this that these those any some region regional world global asia pacific capa pao paos " +
   "member members organisation organisations organization organizations concerns concern adoption tell me us give " +
   "show find latest recent recently news happening going update updates please can could would should " +
   "best top key main biggest important highlights highlight summary summarise summarize overview " +
@@ -68,7 +89,9 @@ export function withinDays(items: Item[], days: number | null, now = Date.now())
 
 export function pickForTopic(pool: Item[], topic: string, max: number, perPaoMax = 4): Item[] {
   const themes = Object.entries(THEME_WORDS).filter(([, rx]) => rx.test(topic)).map(([t]) => t);
-  const words = [...new Set(norm(topic).split(" ").filter((w) => w.length >= 3 && !STOP.has(w)))];
+  // "collaborating" should find "collaboration": compare word stems
+  const stem = (w: string) => w.replace(/(ing|ions?|ors?|ed|es|s)$/, "");
+  const words = [...new Set(norm(topic).split(" ").filter((w) => w.length >= 3 && !STOP.has(w)).map(stem).filter((w) => w.length >= 4))];
   const score = (it: Item) => {
     const hay = norm(`${it.title} ${it.snippet ?? ""} ${it.ai_summary ?? ""} ${it.category ?? ""}`);
     let s = 0;
@@ -79,7 +102,9 @@ export function pickForTopic(pool: Item[], topic: string, max: number, perPaoMax
     for (const w of words) if (hay.includes(w)) s += 1;
     return s;
   };
-  const scored = pool.map((it) => ({ it, s: score(it) }));
+  const collab = isCollaborationQuestion(topic);
+  const scoreAll = (it: Item) => score(it) + (collab && STRONG_COLLAB.test(`${it.title} ${it.snippet ?? ""} ${it.ai_summary ?? ""}`) ? 3 : 0);
+  const scored = pool.map((it) => ({ it, s: scoreAll(it) }));
   const matched = scored.some((x) => x.s > 0) ? scored.filter((x) => x.s > 0) : scored;
   matched.sort((a, b) => b.s - a.s || rank(a.it) - rank(b.it) || when(b.it).localeCompare(when(a.it)));
   const perPao = new Map<string, number>(), out: Item[] = [];

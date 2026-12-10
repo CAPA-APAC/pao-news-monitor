@@ -361,9 +361,14 @@
     const flushTable = () => {
       if (!table.length) return;
       const rows = table.filter((r) => !/^\|?\s*:?-{2,}/.test(r));   // drop the |---|---| separator line
-      const [head, ...body] = rows;
+      const [head, ...all] = rows;
+      const cols = cells(head).length;
+      // a row with a single filled cell under a wider header is a remark the model squeezed into the table ("repeated 3 times")
+      const isNote = (r) => cols > 1 && cells(r).filter(Boolean).length === 1;
+      const body = all.filter((r) => !isNote(r)), notes = all.filter(isNote).map((r) => cells(r).find(Boolean));
       out.push(`<div class="ai-table"><table><thead><tr>${cells(head).map((c) => `<th>${inline(c)}</th>`).join("")}</tr></thead><tbody>${
         body.map((r) => `<tr>${cells(r).map((c) => `<td>${inline(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`);
+      for (const n of notes) out.push(`<p class="ai-tnote">${inline(n)}</p>`);
       table = [];
     };
     // models sometimes write HTML line breaks: turn them into real breaks (a space inside table rows)

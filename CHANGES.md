@@ -2,6 +2,14 @@
 
 Plain-language log of what changed and why, for anyone who isn't reading the code. One entry per fix or feature, newest first. See the User Guide for how to use each thing; see `_bmad-output/.../addendum.md` for technical detail.
 
+## 2026-12-11 — Ask AI: "who is collaborating?" lists only real collaborations, and repeated headlines count once
+- Asked "who is collaborating and where?", Ask AI gave a table with one row per item, most saying "No external partner named". Two causes, both fixed: the question matched no items (so it was handed the latest ones whatever they were about), and nothing told it to skip items with no partner.
+- It now looks for visits, delegations, MoUs, joint or co-hosted events and congresses (for example WCOA, ACCA visits), matches "collaborating" to "collaboration", and lists only items that show organisations actually working together. If few exist it says so.
+- **Clear collaboration headlines come first:** words like cooperation, partnership, MoU, joint, delegation, co-hosted or signed now count for more than generic event words, so a headline such as "VACPA strengthen international cooperation at IFAC, CAPA and WCOA 2026 career events in Korea" is picked ahead of ordinary conference notices.
+- **Repeated headlines:** the same story from two news feeds ("Headline - Reuters" and "Headline") is now counted once, and Ask AI is told to treat repeats as one story (citing all the numbers together) and never to add a row or note about duplicates. If a stray one-cell remark still lands in a table, the page now shows it as a small note under the table instead of an odd extra row.
+- **Save the chat window:** the two choices are left-aligned.
+- **To switch it on:** redeploy the `ask-ai` Edge Function in Supabase (paste the new `index.ts` and `select.ts`, as with earlier Ask AI changes).
+
 ## 2026-12-11 — Ask AI: red instead of green, tidy numbering, folded sources, PDF and Word saving
 - **Colour:** the Ask AI tab no longer uses the tracker's green. Focus rings, links, source numbers and the table header are CAPA red or neutral grey.
 - **Numbering:** a numbered list in an answer counts 1, 2, 3 again (before, every item said "1."). Source numbers in the text are renumbered in the order the answer first uses them, so you no longer see jumps like 4, 9, 12. A number that is not one of the listed sources shows as an amber "?" instead of a dead link.
