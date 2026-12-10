@@ -2,6 +2,10 @@
 
 Plain-language log of what changed and why, for anyone who isn't reading the code. One entry per fix or feature, newest first. See the User Guide for how to use each thing; see `_bmad-output/.../addendum.md` for technical detail.
 
+## 2026-12-10 — Jobs start on time: Supabase now starts them
+- GitHub started the daily news collection hours late (set for 05:37, it ran at 14:05 one day). Supabase's own scheduler now tells GitHub to start **collect** at 05:37, the **brief** at 12:03 and the **events search** on Thursdays at 11:23, and checks every 5 minutes for a queued brief to send. GitHub's own timers stay on as a backup.
+- **To switch it on:** add a secret `gh_dispatch_token` in Supabase > Integrations > Vault (a fine-grained GitHub token, this repository only, Actions: Read and write), then run `supabase/update-27.sql` in the SQL Editor. Test line and details are in the README ("Jobs that start on time").
+
 ## 2026-12-10 — Recap header trimmed, jobs kept switched on, 10 more events
 - **Recap header:** the faint mirror reflection under the skyline is cropped off, on the Brief tab and in the email (it is the same picture file).
 - **Keep jobs on (new workflow):** GitHub switches off scheduled jobs in a public repository after 60 days with no activity. On the 1st and 15th of each month a small job now switches the collector, brief, sender and events search back on. One-time setup: a repository secret `KEEPALIVE_TOKEN` (steps in the README, "Keeping the jobs switched on").

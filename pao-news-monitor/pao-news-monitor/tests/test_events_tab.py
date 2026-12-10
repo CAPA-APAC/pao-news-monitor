@@ -169,3 +169,14 @@ def test_the_recap_header_picture_has_no_reflection():
     from PIL import Image
     w, h = Image.open(WEB / "recap-header.jpg").size
     assert (w, h) == (1520, 512)
+
+
+def test_supabase_scheduler_starts_the_four_jobs_on_the_same_times_as_the_workflows():
+    sql = (ROOT / "supabase" / "update-27.sql").read_text()
+    wf = ROOT.parent.parent / ".github" / "workflows"
+    for job, file in (("pao-collect", "collect.yml"), ("pao-brief", "brief.yml"), ("pao-events", "events.yml")):
+        cron = re.search(rf"cron\.schedule\('{job}',\s+'([^']+)'", sql).group(1)
+        assert f'cron: "{cron}"' in (wf / file).read_text()          # same minute and hour as GitHub's own timer
+    assert "cron.schedule('pao-send'" in sql and "gh_dispatch_send_if_queued" in sql
+    assert "vault.decrypted_secrets" in sql and "revoke all on function public.gh_dispatch(text) from public, anon, authenticated" in sql
+    assert "ghp_" not in sql and "github_pat_" not in sql          # the token is never in the file
