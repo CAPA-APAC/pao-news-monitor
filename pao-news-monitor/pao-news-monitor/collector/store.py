@@ -272,8 +272,8 @@ class SupabaseStore:
         done = set()
         ids = [r["id"] for r in rows]
         for i in range(0, len(ids), 150):
-            got = self._req("GET", f"/std_scanned?select=item_id&item_id=in.({','.join(ids[i:i + 150])})").json()
-            done |= {g["item_id"] for g in got}
+            got = self._req("GET", f"/std_scanned?select=item_id,events&item_id=in.({','.join(ids[i:i + 150])})").json()
+            done |= {g["item_id"] for g in got if g.get("events") != 0}      # events = 0: read before linked pages were followed (see standards.py)
         return [r for r in rows if r["id"] not in done][:limit]
 
     def std_add_project(self, row):
@@ -486,7 +486,7 @@ class JsonStore:
         return [dict(e) for e in self.data.get("std_events", [])]
 
     def std_emails_to_scan(self, since_iso, pao_ids, limit):
-        done = set(self.data.get("std_scanned", {}))
+        done = {k for k, v in self.data.get("std_scanned", {}).items() if v != 0}
         rows = [dict(i) for i in self.data["items"].values() if i.get("source") == "email" and not i.get("removed_at")
                 and i.get("pao_id") in pao_ids and i["id"] not in done and (i.get("first_seen_at") or "") >= since_iso]
         return sorted(rows, key=lambda r: r.get("first_seen_at") or "")[:limit]

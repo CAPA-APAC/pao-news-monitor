@@ -17,8 +17,11 @@ model answers, the email is tried again on the next run. The whole step is skipp
 import re
 from datetime import date, datetime, timedelta
 
+from bs4 import BeautifulSoup
+
 from .ai import AIUnavailable, Chain, parse_json
-from .common import clean, log, make_id, now_utc
+from .common import RobotsDisallowed, base_domain, clean, log, make_id, now_utc, refuse_if_disallowed, session
+from .email_inbox import NOT_THE_STORY, URL_RE
 
 SETTER_GROUP = "Standard Setters"       # paos.jurisdiction of the standard setters
 LOOKBACK_DAYS = 35
@@ -26,6 +29,16 @@ MAX_PER_RUN = 20                        # emails read per run (keeps within free
 MAX_TEXT = 14000                        # characters of one email (and its attachments) shown to the AI
 MAX_STANDARDS = 8                       # per email (an agenda can list several)
 MAX_DATES = 12                          # per standard per email
+# A news alert says "IASB proposes amendments to IFRS 18 (link)" and nothing more: the comment deadline is on the page the
+# link leads to. So the links in an email are followed, but only (a) from an email tracking address or a standard setter's
+# own site, and (b) to a page that ends up on a standard setter's site. Nothing else is fetched.
+SETTER_SITES = {"ifrs.org", "ifac.org", "iaasb.org", "ethicsboard.org", "ipsasb.org"}
+TRACKING_SITES = {"hubspotlinks.com", "list-manage.com", "mailchi.mp", "sendgrid.net"}
+MAX_LINKS = 4                           # pages read per email
+PAGE_CHARS = 4500                       # characters kept from one page
+PAGES_TOTAL = 12000
+PAGE_BYTES = 1_500_000
+# Emails read before pages were followed and found nothing are read once more (marked 0 then; now -1 = "read with pages")
 KINDS = ("work_plan", "exposure_draft", "call_for_comments", "meeting", "feedback_meeting", "issued", "implementation", "other")
 
 SYSTEM = """You read one email (and any attachment text) from, or about, an international standard setter and list the
@@ -58,6 +71,71 @@ Rules:
 
 Reply with JSON only:
 {{"standards": [{{"setter": "IAASB", "title": "...", "dates": [{{"kind": "meeting", "start": "2026-12-03", "end": null, "label": "Board meeting (short, optional)"}}]}}]}}"""
+
+
+# ---------- the pages an email links to ----------
+def setter_sites(setters):
+    sites = set(SETTER_SITES)
+    for s in setters:
+        w = (s.get("website") or s.get("url") or "").strip()
+        if w.startswith("http"):
+            sites.add(base_domain(w))
+    return sites
+
+
+def fetch_page(url, sites):
+    """(final address, text) of the page a link leads to, or None. Follows the redirect, then reads the page only when it
+    ends on one of the standard setters' sites. HTML or PDF; at most PAGE_CHARS characters."""
+    try:
+        r = session().get(url, timeout=12, stream=True, allow_redirects=True)
+        try:
+            final = r.url or url
+            if r.status_code >= 400 or base_domain(final) not in sites:
+                return None
+            refuse_if_disallowed(final)
+            data = r.raw.read(PAGE_BYTES, decode_content=True)
+            kind = (r.headers.get("Content-Type") or "").lower()
+        finally:
+            r.close()
+        if "pdf" in kind or final.lower().split("?")[0].endswith(".pdf"):
+            import io
+
+            from pypdf import PdfReader
+            text = " ".join((pg.extract_text() or "") for pg in PdfReader(io.BytesIO(data)).pages[:6])
+        else:
+            soup = BeautifulSoup(data, "lxml")
+            for tag in soup(["script", "style", "nav", "footer", "header", "form", "noscript"]):
+                tag.decompose()
+            main = soup.find("main") or soup.find("article") or soup.body or soup
+            text = main.get_text(" ")
+        text = clean(text)
+        return (final, text) if text else None
+    except RobotsDisallowed:
+        return None
+    except Exception as e:  # noqa: BLE001
+        log.info("could not read linked page %s: %s", url[:80], e)
+        return None
+
+
+def linked_pages(text, sites, get=None):
+    """The text of the pages an email links to (see the note at the top), as one block for the AI, or ''."""
+    get, seen, out, total = get or fetch_page, set(), [], 0
+    for m in URL_RE.finditer(text or ""):
+        url = m.group(0).rstrip(".,;:")
+        before = (text or "")[max(0, m.start() - 80):m.start()]
+        if url in seen or NOT_THE_STORY.search(url + " " + before) or base_domain(url) not in sites | TRACKING_SITES:
+            continue
+        seen.add(url)
+        got = get(url, sites)
+        if not got or got[0] in seen:
+            continue
+        seen.add(got[0])
+        body = got[1][:PAGE_CHARS]
+        out.append(f"[Page linked from the email: {got[0]}]\n{body}")
+        total += len(body)
+        if len(out) >= MAX_LINKS or total >= PAGES_TOTAL:
+            break
+    return "\n\n".join(out)
 
 
 # ---------- checking what the AI said ----------
@@ -165,7 +243,7 @@ def setter_lines(setters):
     return "\n".join(f"- {s.get('abbr') or s['id']}: {s.get('name') or ''}" for s in setters)
 
 
-def scan(store, chain=None, now=None):
+def scan(store, chain=None, now=None, fetch=None):
     """Read the new emails from the standard setters. Returns a one-line summary (never raises)."""
     now = now or now_utc()
     try:
@@ -183,6 +261,7 @@ def scan(store, chain=None, now=None):
             return "Standards: skipped (no AI key)"
         projects, events = store.std_projects(), store.std_events()
         by_abbr = {(s.get("abbr") or s["id"]).upper(): s["id"] for s in setters}
+        sites = setter_sites(setters)
         read = added = new_projects = 0
         scanned = []
         for item in emails:
@@ -190,8 +269,10 @@ def scan(store, chain=None, now=None):
             known = "\n".join(f"- {next((s.get('abbr') for s in setters if s['id'] == p['pao_id']), p['pao_id'])}: {p['title']}"
                               for p in projects if p.get("status", "active") == "active")[:3000] or "(none yet)"
             system = SYSTEM.format(setters=setter_lines(setters), known=known)
+            body = (item.get("content") or item.get("snippet") or "")
+            pages = linked_pages(body, sites, fetch)
             user = (f"Email date: {base.isoformat()}\nFiled under: {next((s.get('abbr') for s in setters if s['id'] == item['pao_id']), item['pao_id'])}\n"
-                    f"Subject: {clean(item.get('title'), 300)}\n\n{(item.get('content') or item.get('snippet') or '')[:MAX_TEXT]}")
+                    f"Subject: {clean(item.get('title'), 300)}\n\n{body[:MAX_TEXT if not pages else 8000]}" + (f"\n\n{pages}" if pages else ""))
             try:
                 text, _model = chain.ask("smart", system, user, max_tokens=2500, temperature=0.0, feature="standards")
             except AIUnavailable as e:
@@ -200,7 +281,7 @@ def scan(store, chain=None, now=None):
             found = read_answer(text, by_abbr, item["pao_id"], base)
             n, p = apply(store, found, item, projects, events, now)
             added, new_projects, read = added + n, new_projects + p, read + 1
-            scanned.append({"item_id": item["id"], "events": n})
+            scanned.append({"item_id": item["id"], "events": n if n else -1})   # -1: read, nothing found (0 = read before pages were followed)
         getattr(chain, "flush_usage", lambda _s: None)(store)
         if scanned:
             store.std_mark_scanned(scanned)

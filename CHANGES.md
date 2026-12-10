@@ -2,6 +2,11 @@
 
 Plain-language log of what changed and why, for anyone who isn't reading the code. One entry per fix or feature, newest first. See the User Guide for how to use each thing; see `_bmad-output/.../addendum.md` for technical detail.
 
+## 2026-12-11 — Projects: news alerts now add the comment deadline from the page they link to
+- The IFRS Foundation news alert of 10 Dec ("IASB proposes amendments to IFRS 18") is only a headline and a link, so the Projects scan found no dates and added nothing. The comment deadline is on the page behind the link.
+- When a standard setter's email has links, the scan now opens up to 4 of them (only email tracking links, or links that end on a standard setter's own site such as ifrs.org, iaasb.org, ethicsboard.org, ipsasb.org) and reads the page too. Dates found there are added as dashed "from email" rows until you tick "Looks right". Nothing else on the internet is opened.
+- Emails from the last 35 days that were read before and gave no dates are read once more (20 per collect run), so the IFRS 18 alert should appear after the next Collect news run.
+
 ## 2026-12-11 — Projects calendar: a busy week folds on phones
 - A week with many bars (the IAASB and IESBA board-meeting week had about 20) used to list every one, so the calendar ran down the screen on a phone. A week now shows 3 bars on a phone (5 on a computer) and folds the rest into one "+N more dates this week" line. Tap it for the whole week's list, then tap a date for its details.
 - Meetings of one setter on exactly the same days still merge into one bar ("IAASB · Meeting · 9 standards"). If your phone showed them one by one, reload the page once: an old open tab keeps the old calendar code.
