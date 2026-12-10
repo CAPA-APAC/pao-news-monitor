@@ -45,8 +45,7 @@ First contact for outsiders is events@capa-apac.org.
 ## Telling people
 
 - **CAPA leadership:** the same day.
-- **Malaysia:** CAPA's Executive Office is in Malaysia. Under the Personal Data Protection Act, as amended in 2025, a breach likely to cause significant harm must be reported to the Personal Data Protection Commissioner within 72 hours of CAPA becoming aware, and the affected people told without delay. Whether the Act applies to this tool in full is for CAPA's legal adviser to confirm. Treat the 72 hours as the target.
-- **Hong Kong:** CAPA is incorporated in Hong Kong. Telling the Privacy Commissioner for Personal Data is voluntary at present. It is recommended as soon as practicable when people could be harmed.
+- **Authorities and legal duties:** CAPA is incorporated in Hong Kong and its Executive Office is in Malaysia. Which data protection laws apply to this tool, and whether any authority must be told, is for CAPA's legal adviser to confirm. This page does not say. As a working target, ask the legal adviser for that decision within 72 hours of finding out, so a deadline is not missed if one applies.
 - **Affected people:** say what happened, what was exposed, what we have done and what they should do (for example, watch for phishing emails). Do not guess, and correct anything that turns out wrong.
 - **Providers:** report to Supabase, GitHub or the AI provider if the problem is on their side.
 
