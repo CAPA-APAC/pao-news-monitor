@@ -186,11 +186,31 @@
   }
 
   // ---- the conversation ----
-  function sourceChips(sources) {
-    const ok = (sources || []).filter((x) => safeUrl(x.url));
+  // The model numbers its sources by their place in the list it was given (4, 5, 9, 12 ...). People read 1, 2, 3 in
+  // the order the answer mentions them, so renumber: first mention gets 1. Numbers the answer uses that are not one of
+  // the sources are shown as "?" (the model made them up, or pointed at something it was not given).
+  const CITE_GROUP = /\[(\d+(?:\s*[,\/‑–-]\s*\d+)*)\]/g;
+  const citeNumbers = (inner) => inner.match(/\d+/g).map(Number);
+  function renumber(text, sources) {
+    const byOld = new Map((sources || []).map((x) => [Number(x.n), x]));
+    const map = new Map();
+    let k = 0;
+    for (const g of String(text ?? "").matchAll(CITE_GROUP)) {
+      const nums = citeNumbers(g[1]);
+      if (nums.some((n) => n > 200)) continue;              // "[2026-12]" is not a citation
+      for (const n of nums) if (byOld.has(n) && !map.has(n)) map.set(n, ++k);
+    }
+    for (const n of byOld.keys()) if (!map.has(n)) map.set(n, ++k);
+    const list = [...byOld].map(([n, x]) => ({ ...x, n: map.get(n) })).sort((a, b) => a.n - b.n);
+    return { map, list };
+  }
+  const plainNumbers = (text, map) => String(text ?? "").replace(CITE_GROUP, (all, inner) =>
+    citeNumbers(inner).some((n) => n > 200) ? all : all.replace(/\d+/g, (d) => map.has(Number(d)) ? map.get(Number(d)) : "?"));
+  function sourceChips(m) {
+    const ok = renumber(m.content, m.sources).list.filter((x) => safeUrl(x.url));
     if (!ok.length) return "";
-    return `<div class="ai-sources"><span class="ai-src-label">Sources</span>${ok.map((x) =>
-      `<a class="ai-src" href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener" title="${esc([x.title, x.pao, x.source, x.date].filter(Boolean).join(" · "))}"><b>${Number(x.n)}</b><span>${esc(x.title || x.url)}</span></a>`).join("")}</div>`;
+    return `<details class="ai-srcs"><summary>Sources <span class="ai-src-count">${ok.length}</span></summary><div class="ai-sources">${ok.map((x) =>
+      `<a class="ai-src" href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener" title="${esc([x.title, x.pao, x.source, x.date].filter(Boolean).join(" · "))}"><b>${Number(x.n)}</b><span>${esc(x.title || x.url)}</span></a>`).join("")}</div></details>`;
   }
   function msgHtml(m, fresh) {
     const cls = fresh ? " ai-fresh" : "";
@@ -199,7 +219,7 @@
     if (m.role === "note") return `<div class="ai-note-line${cls}"><span>${esc(m.content)}</span></div>`;
     const n = m.cited_item_ids?.length || 0;
     const meta = [n ? `Cited ${n} collected item${n === 1 ? "" : "s"}` : "", m.model ? `answered by ${m.model}` : ""].filter(Boolean).join(" · ");
-    return `<div class="ai-msg ai-assistant${cls}">${escMd(m.content, m.sources)}${sourceChips(m.sources)}${meta ? `<p class="ai-meta">${esc(meta)}</p>` : ""}</div>`;
+    return `<div class="ai-msg ai-assistant${cls}">${escMd(m.content, m.sources)}${sourceChips(m)}${meta ? `<p class="ai-meta">${esc(meta)}</p>` : ""}</div>`;
   }
 
   // The first message moves the input bar from the middle of the page to the bottom: measure it before and after, then
@@ -241,31 +261,77 @@
     if (d.showModal) d.showModal(); else if (window.confirm("Start a new question? This chat isn't saved.")) clearChat();
   });
   $("#ai-confirm").addEventListener("close", () => { if ($("#ai-confirm").returnValue === "new") clearChat(); });
-  $("#ai-confirm-save").addEventListener("click", () => { download(); });
+  $("#ai-confirm-save").addEventListener("click", () => { setTimeout(chooseSave, 0); });
   $("#ask-back").addEventListener("click", close);
-  $("#ai-download").addEventListener("click", download);
+  $("#ai-download").addEventListener("click", chooseSave);
 
-  // Save the conversation as a text file, with each answer's sources listed under it.
-  // Plain text opens in Word, so no Word-specific file is needed.
-  function download() {
-    const lines = ["CAPA Ask AI", `Saved ${new Date().toLocaleString("en-GB", { timeZone: "Asia/Kuala_Lumpur" })} (MYT)`,
-      "Answers are based on collected items and background on file. Check sources before use.", ""];
-    for (const m of messages) {
-      if (m.role === "user") lines.push(`YOU${m.pao ? ` (${m.pao})` : ""}:`, m.content, "");
-      else if (m.role === "assistant") {
-        lines.push("ANSWER" + (m.model ? ` (${m.model})` : "") + ":", m.content, "");
-        (m.sources || []).forEach((src, i) => lines.push(`  [${src.n || i + 1}] ${src.title || ""} - ${src.url || ""}`.trimEnd()));
-        if ((m.sources || []).length) lines.push("");
-      }
-    }
-    const blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/plain;charset=utf-8" });
+  // ---- saving the chat ----
+  // The saved copy looks like the answers on screen: questions in shaded boxes, the answers with their real tables,
+  // and each answer's sources listed in full underneath (on screen they are folded away). "Save as PDF" prints this
+  // copy (the browser's print dialog offers "Save as PDF"); "Word" downloads the same page as a .doc.
+  const EXPORT_CSS = `
+    @page { margin: 16mm 14mm; }
+    body { font: 11pt/1.55 Calibri, "Segoe UI", Arial, sans-serif; color: #1d1d1f; max-width: 780px; margin: 0 auto; }
+    h1 { font-size: 20pt; margin: 0 0 2pt; } h1 span { color: #d1204e; }
+    .meta { color: #515154; font-size: 9.5pt; margin: 0 0 16pt; padding-bottom: 8pt; border-bottom: 2px solid #d1204e; }
+    .q { background: #ececf0; border-radius: 8pt; padding: 8pt 12pt; margin: 18pt 0 8pt; page-break-inside: avoid; }
+    .q small { display: block; color: #515154; font-size: 8.5pt; text-transform: uppercase; letter-spacing: .04em; }
+    .a h3, .a h4 { font-size: 12pt; margin: 12pt 0 4pt; color: #1d1d1f; } .a h4 { font-size: 11pt; }
+    .a p { margin: 0 0 6pt; } .a ul, .a ol { margin: 0 0 6pt; padding-left: 20pt; } .a li { margin: 2pt 0; }
+    .a hr { border: 0; border-top: 1px solid #d2d2d7; margin: 10pt 0; }
+    table { border-collapse: collapse; width: 100%; margin: 6pt 0 10pt; font-size: 10pt; }
+    th, td { border: 1px solid #b9b9c0; padding: 4pt 6pt; text-align: left; vertical-align: top; }
+    th { background: #ececf0; } tr { page-break-inside: avoid; }
+    a { color: #d1204e; text-decoration: none; } .a a.ai-cite { font-size: 8.5pt; vertical-align: super; font-weight: 600; }
+    .ai-cite-x { color: #8a5a0b; font-size: 8.5pt; vertical-align: super; }
+    .src { margin-top: 8pt; padding-top: 6pt; border-top: 1px solid #d2d2d7; font-size: 9.5pt; }
+    .src b { display: block; margin-bottom: 2pt; font-size: 9pt; text-transform: uppercase; letter-spacing: .04em; color: #515154; }
+    .src ol { margin: 0; padding-left: 18pt; } .src li { margin: 2pt 0; } .src .u { color: #515154; word-break: break-all; font-size: 8.5pt; }
+    .foot { margin-top: 6pt; color: #515154; font-size: 9pt; }
+    .note { margin-top: 22pt; color: #515154; font-size: 9pt; border-top: 1px solid #d2d2d7; padding-top: 6pt; }`;
+  function exportHtml(list = messages) {
+    const when = new Date().toLocaleString("en-GB", { timeZone: "Asia/Kuala_Lumpur", dateStyle: "long", timeStyle: "short" });
+    const body = list.map((m) => {
+      if (m.role === "user") return `<div class="q"><small>Question${m.pao ? ` · ${esc(m.pao)}` : ""}</small>${esc(m.content).replace(/\n/g, "<br>")}</div>`;
+      if (m.role !== "assistant") return "";
+      const src = renumber(m.content, m.sources).list.filter((x) => safeUrl(x.url));
+      const srcHtml = src.length ? `<div class="src"><b>Sources</b><ol>${src.map((x) =>
+        `<li value="${Number(x.n)}">${esc(x.title || x.url)}${[x.pao, x.source, x.date].filter(Boolean).length ? ` <span class="u">(${esc([x.pao, x.source, x.date].filter(Boolean).join(" · "))})</span>` : ""}<br><a class="u" href="${esc(safeUrl(x.url))}">${esc(x.url)}</a></li>`).join("")}</ol></div>` : "";
+      return `<div class="a">${escMd(m.content, m.sources)}${srcHtml}${m.model ? `<p class="foot">Answered by ${esc(m.model)}</p>` : ""}</div>`;
+    }).join("");
+    return `<!doctype html><html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>CAPA Ask AI</title><style>${EXPORT_CSS}</style></head><body>`
+      + `<h1><span>CAPA</span> Ask AI</h1><p class="meta">Saved ${esc(when)} (MYT)</p>${body}`
+      + `<p class="note">Answers are based on collected items and background on file. Check the sources before you use anything.</p></body></html>`;
+  }
+  function savePdf() {
+    const f = document.createElement("iframe");
+    f.setAttribute("aria-hidden", "true");
+    f.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+    f.srcdoc = exportHtml();
+    f.onload = () => {
+      try { f.contentWindow.focus(); f.contentWindow.print(); } catch { A.toast("Printing was blocked - use Download Word instead"); }
+      setTimeout(() => f.remove(), 60000);
+    };
+    document.body.appendChild(f);
+    saved = true;
+  }
+  function saveWord() {
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `capa-ask-ai-${new Date().toISOString().slice(0, 10)}.txt`;
+    a.href = URL.createObjectURL(new Blob(["\ufeff" + exportHtml()], { type: "application/msword" }));
+    a.download = `CAPA-Ask-AI-${new Date().toISOString().slice(0, 10)}.doc`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     saved = true;
   }
+  function chooseSave() {
+    const d = $("#ai-save");
+    if (d.showModal) d.showModal(); else savePdf();
+  }
+  $("#ai-save-pdf").addEventListener("click", () => { $("#ai-save").close(); savePdf(); });
+  $("#ai-save-word").addEventListener("click", () => { $("#ai-save").close(); saveWord(); });
+  $("#ai-save-cancel").addEventListener("click", () => $("#ai-save").close());
+  A.askAiExport = exportHtml;                       // for the test page: exportHtml(messages)
+  A.askAiSources = (m) => sourceChips(m);
 
   $("#ask-nav").addEventListener("click", open);
 
@@ -277,14 +343,16 @@
   // Everything is HTML-escaped first, so nothing in an answer can inject markup.
   function escMd(s, sources) {
     const byN = new Map((sources || []).map((x) => [Number(x.n), x]));
+    const { map } = renumber(s, sources);
     const cite = (n) => {
-      const x = byN.get(Number(n)), url = x && safeUrl(x.url);
-      return url ? `<a class="ai-cite" href="${esc(url)}" target="_blank" rel="noopener" title="${esc(x.title || "")}">${n}</a>` : n;
+      const x = byN.get(Number(n)), url = x && safeUrl(x.url), shown = map.get(Number(n));
+      if (!x) return `<span class="ai-cite-x" title="Not one of the listed sources - check this claim yourself">?</span>`;
+      return url ? `<a class="ai-cite" href="${esc(url)}" target="_blank" rel="noopener" title="${esc(x.title || "")}">${shown}</a>` : String(shown);
     };
     const inline = (t) => t
       .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
       .replace(/(^|[\s(])\*(?!\s)(.+?)\*(?=[\s).,;:!?]|$)/g, "$1<i>$2</i>")
-      .replace(/\[(\d+(?:\s*[,/]\s*\d+)*)\]/g, (_, inner) => `[${inner.replace(/\d+/g, cite)}]`);
+      .replace(CITE_GROUP, (all, inner) => citeNumbers(inner).some((n) => n > 200) ? all : `[${inner.replace(/\d+/g, cite)}]`);
     const cells = (row) => row.replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
     const out = [];
     let list = null, para = [], table = [];
@@ -300,20 +368,29 @@
     };
     // models sometimes write HTML line breaks: turn them into real breaks (a space inside table rows)
     const fixed = String(s ?? "").split("\n").map((l) => l.replace(/[ \t]*<br\s*\/?>[ \t]*/gi, l.trimStart().startsWith("|") ? " " : "\n")).join("\n");
-    for (const raw of esc(fixed).split("\n")) {
-      const line = raw.trim();
+    const lines = esc(fixed).split("\n");
+    const LIST_ITEM = /^([*\-•]|\d+[.)])\s+/;
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i].trim();
       let m;
       if (line.startsWith("|")) { flushPara(); closeList(); table.push(line); continue; }
       flushTable();
-      if (!line) { flushPara(); closeList(); continue; }
+      if (!line) {
+        flushPara();
+        // a blank line between two items of the same list does not end it (this is what made every item say "1.")
+        const next = lines.slice(i + 1).map((l) => l.trim()).find(Boolean);
+        if (!(list && next && LIST_ITEM.test(next) && (/^\d/.test(next) === (list === "ol")))) closeList();
+        continue;
+      }
       if (/^(-{3,}|\*{3,}|_{3,})$/.test(line)) { flushPara(); closeList(); out.push("<hr>"); continue; }
       if ((m = line.match(/^(#{1,4})\s+(.*)$/))) { flushPara(); closeList(); const h = m[1].length <= 3 ? "h3" : "h4"; out.push(`<${h}>${inline(m[2])}</${h}>`); continue; }
-      const bullet = line.match(/^[*\-•]\s+(.*)$/), numbered = line.match(/^\d+[.)]\s+(.*)$/);
+      const bullet = line.match(/^[*\-•]\s+(.*)$/), numbered = line.match(/^(\d+)[.)]\s+(.*)$/);
       if (bullet || numbered) {
         flushPara();
         const kind = bullet ? "ul" : "ol";
         if (list !== kind) { closeList(); out.push(`<${kind}>`); list = kind; }
-        out.push(`<li>${inline((bullet || numbered)[1])}</li>`);
+        // an ordered item keeps the number the model wrote, so a list broken up by blank lines still counts 1, 2, 3 ...
+        out.push(numbered ? `<li value="${Number(numbered[1])}">${inline(numbered[2])}</li>` : `<li>${inline(bullet[1])}</li>`);
         continue;
       }
       closeList();
