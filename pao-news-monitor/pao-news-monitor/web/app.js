@@ -19,7 +19,7 @@
   const NOTE_FILTER_KEY = "pao-news-filters";
   // Version of the terms of use and privacy page people must agree to. Change it (and the version line in terms.html)
   // whenever either page changes in a way people should agree to again: everyone is then asked once more.
-  const TERMS_VERSION = "2026-12-08";
+  const TERMS_VERSION = "2026-12-10";
   const TERMS_KEY = "pao-terms-agreed";
 
   const $ = (s, el = document) => el.querySelector(s);

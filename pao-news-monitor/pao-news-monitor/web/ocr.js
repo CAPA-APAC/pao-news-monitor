@@ -7,7 +7,10 @@
   const DEMO = !CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY;
   const SUPABASE_JS = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js";
   const TESSERACT_JS = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
-  const XLSX_JS = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+  // Excel reader. Preferred: a current SheetJS file kept on this site (web/vendor/xlsx.full.min.js, see the README).
+  // Until that file is added, the old copy from cdnjs is used (0.18.5 has known weaknesses with crafted files).
+  const XLSX_LOCAL = "vendor/xlsx.full.min.js";
+  const XLSX_CDN = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
   const GROUPS = ["Member", "Associate", "Affiliate", "Stakeholder", "Regional network"];
   const TYPES = { news: "News", events: "Event", publications: "Publication", articles: "Newsletter / article", comment: "Opportunity to comment" };
   // Google News edition / language -> OCR language(s); English is always added for names and dates
@@ -30,6 +33,11 @@
       const s = document.createElement("script"); s.src = src; s.onload = ok;
       s.onerror = () => fail(new Error("Could not load " + src)); document.head.appendChild(s);
     });
+  }
+
+  async function loadXlsx() {
+    try { await loadScript(XLSX_LOCAL); } catch (e) { /* not added yet */ }
+    if (!window.XLSX) await loadScript(XLSX_CDN);
   }
 
   // ---------- sign-in + PAO list (same as the tracker) ----------
@@ -230,7 +238,7 @@
     });
   }
   async function download(kind) {
-    await loadScript(XLSX_JS);
+    await loadXlsx();
     const ws = window.XLSX.utils.json_to_sheet(records(), { header: ["PAO", "Date", "Type", "Title", "Content", "Posted by", "Link", "Language"] });
     ws["!cols"] = [{ wch: 12 }, { wch: 11 }, { wch: 12 }, { wch: 50 }, { wch: 80 }, { wch: 24 }, { wch: 40 }, { wch: 9 }];
     const name = `screenshots-${new Date().toISOString().slice(0, 10)}`;

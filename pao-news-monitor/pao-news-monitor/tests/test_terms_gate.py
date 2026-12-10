@@ -18,7 +18,7 @@ def version():
 
 def test_terms_page_carries_the_version_people_agree_to():
     assert f"Version {version()}" in TERMS
-    for needle in ("Who may use it", "Ask AI", "privacy page", "asked to agree again", "not legal advice"):
+    for needle in ("Who may use it", "Ask AI", "privacy notice", "asked to agree again", "not legal advice"):
         assert needle in TERMS
 
 

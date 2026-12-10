@@ -45,6 +45,8 @@ Open it with **Brief** in the top bar. Team members can **Edit** it; an admin **
 3. Deploy the function: `supabase functions deploy run-workflow --project-ref <your ref>`
 Until then the two buttons show a message saying what is missing. Fine-grained tokens expire (pick the longest option); when it does, repeat steps 1-2. Only one run of each job can be going at a time, and pressing a button while one runs just follows the one already running. Creating a brief for dates that overlap earlier unedited drafts replaces those drafts (edited or approved briefs are always kept).
 
+**Keeping the jobs switched on (one-time setup, admins).** In a public repository GitHub switches off scheduled jobs after 60 days without activity. The *Keep jobs on* workflow (`.github/workflows/keepalive.yml`) runs on the 1st and 15th of each month and switches the four jobs back on, which restarts the count. It needs its own token: make a fine-grained token exactly as in step 1 above (only this repository, **Actions: Read and write**), then add it under **Settings → Secrets and variables → Actions** as a repository secret named `KEEPALIVE_TOKEN`, and run **Actions → Keep jobs on → Run workflow** once to check that every line says OK. It expires like the other token; repeat when it does. If the Status tab shows an old "last run", open the Actions tab: a banner offers to switch the job back on.
+
 **Changing the header picture:** the recap's header is one picture, `web/recap-header.jpg` - the CAPA logo and the skyline. To change it, make a new picture and save it over that file with the same name (in GitHub: open the file → the "…" menu → *Upload files*, or replace it in GitHub Desktop and push). It is shown whole, never cropped, on the Weekly Brief page, in Copy for email, in Download Word and in the email. The date and title are added below it automatically, so leave them out of the picture. Best size: about 1520 px wide (any height), JPEG, under 300 KB. To use a PNG instead, change the name `recap-header.jpg` in `web/brief.js` and `collector/send_brief.py`.
 
 **AI used (free):** add at least one key as a repository secret (GitHub → Settings → Secrets and variables → Actions). It tries them in this order and moves on when a model's free quota runs out: `GEMINI_API_KEY` (Google AI Studio, free tier), `GROQ_API_KEY` (console.groq.com, free plan), `CF_ACCOUNT_ID` + `CF_AI_TOKEN` (Cloudflare Workers AI, free daily allowance), and as a last resort `OPENROUTER_API_KEY` (openrouter.ai, free models). Only titles and short snippets of public news are sent - never your notes. Up to 280 items a brief are AI-tagged (relevant, leadership, websites and emails first). If no model is available, the brief is saved as a plain list of the day's items instead. The brief shows which model wrote it.
@@ -115,6 +117,8 @@ In your repo go to **Settings → Secrets and variables → Actions → New repo
 | `GMAIL_APP_PASSWORD` | the 16-letter Google app password |
 
 Secrets are encrypted. Nobody, including you, can read them back from GitHub, and they never appear in the code.
+
+Also add one **variable** (same page, the **Variables** tab → **New repository variable**): `SITE_URL` = the address of the tracker, for example `https://pao-news-monitor.pages.dev` (no slash at the end). It goes into the footer of every recap email (a link to the privacy notice). Without it the footer says to ask by email.
 
 ### 4. Connect the web page to the database
 In GitHub, open `web/config.js`, click the pencil icon, and fill in `SUPABASE_URL` and `SUPABASE_ANON_KEY` (the **publishable** key). Commit.
@@ -208,12 +212,21 @@ With `web/config.js` left empty, the page runs in demo mode with sample data (`c
 
 **Remove** (needs the *Remove items* permission; Admin has it) hides an item everywhere - tracker, brief and exports. Restore it from **Show: Removed**. Removed items never come back from the scrapers, because the database remembers each item's fingerprint (PAO + source + link).
 
-Every daily run also tidies the database so it doesn't keep growing:
-- removed items are deleted 90 days after removal;
-- untagged and *No relevance* items are deleted 12 months after they were found;
-- anything tagged High, Medium or Low, and anything a brief cited, is kept forever.
+Every daily run also tidies the database so it doesn't keep growing. The rules are in `supabase/update-28.sql` (edit the intervals there and run the file again to change them), and the privacy notice states the same numbers:
 
-Deleted items leave only their fingerprint behind (table `seen_items`, about 30 bytes each), so they're never re-added. Leadership/contact page watch only ever keeps the latest copy of each page. Set up with `supabase/update-10.sql`.
+| What | Kept for |
+|---|---|
+| removed items | 30 days after removal |
+| untagged and *No relevance* items | 6 months |
+| *Low* | 12 months |
+| *Medium* | 24 months |
+| *High* | 5 years |
+| briefs, and the items they cite | 5 years |
+| Ask AI conversations | 12 months |
+| AI usage counters | 24 months |
+| feedback messages | 12 months after they are marked done (36 months at most) |
+
+Deleted items leave only their fingerprint behind (table `seen_items`, about 30 bytes each), so they're never re-added. Leadership/contact page watch only ever keeps the latest copy of each page. First set up with `supabase/update-10.sql`; the current rules come from `supabase/update-28.sql`.
 
 ## Ask AI setup
 
@@ -245,7 +258,12 @@ If a page or the collector ever says *permission denied for table …*, run `upd
 
 - **Licence:** all rights reserved by CAPA (see `LICENSE` at the top of the repository). It is not open source. To allow reuse, CAPA can replace that file with a licence such as MIT or Apache-2.0.
 - **Terms of use and agreement:** `web/terms.html`. After signing in, people must tick "I agree" to the terms and the privacy page before the tool loads (`TERMS_VERSION` in `web/app.js`; stored by `supabase/update-24.sql`, table `terms_acceptances`). To ask everyone again, change `TERMS_VERSION` and the "Version" line in `terms.html` to the same new value.
-- **Privacy and use of the tool:** `web/privacy.html` (linked from the sign-in screen and the profile menu). Update it whenever a service that handles data is added or removed, a new kind of personal data is stored, or the retention rules change.
+- **Privacy notice:** `web/privacy.html` (English) and `web/privacy-ms.html` (Bahasa Malaysia), linked from the sign-in screen and the profile menu. Keep the two in step. Update them whenever a service that handles data is added or removed (for example when Claude is wired in, add Anthropic to the AI list), a new kind of personal data is stored, or the retention rules change, then bump `TERMS_VERSION`. The privacy contact is events@capa-apac.org.
+- **Submit feedback:** account menu > *Submit feedback* (ideas, problems, privacy requests, objections from a member organisation). Stored by `supabase/update-28.sql`; admins read and close them under **Admin > Feedback and requests**.
+- **If a website owner objects to being read:** Admin > Members, untick **Active** for that member (collection stops at the next daily run) and write the reason in its notes. Delete what was already collected from that site only if they ask. Answer within 5 working days, as the privacy notice promises.
+- **How the collector behaves:** it reads `robots.txt` first and waits at least a second between requests to the same site. A site that answers a plain download with an error such as 403 is tried again in a headless browser (set `BROWSER_AFTER_BLOCK=0` to switch that off); the browser also reads JavaScript-built pages.
+- **If personal data is exposed:** `docs/incident-procedure.md`. Fill in the names in it.
+- **Excel reader:** the Import and Screenshots pages use SheetJS. Put the current release (0.20.3 or newer, from <https://cdn.sheetjs.com>, file `package/dist/xlsx.full.min.js`) at `web/vendor/xlsx.full.min.js` and the pages use it; until the file is there they fall back to an older copy (0.18.5) that has known weaknesses with crafted files.
 - **Brief emails:** every recap carries an opt-out line and a List-Unsubscribe header. Replies go to the admin who pressed Send; when someone replies "unsubscribe", remove them on the Admin tab > Mailing list.
 - **Run logs are public** because the repository is public, so never print email addresses or other personal data in the collector (`send_brief.py` redacts addresses from error messages).
 - **Website headers:** `web/_headers` (clickjacking and content-type protection). A full script policy needs testing on the live site first.

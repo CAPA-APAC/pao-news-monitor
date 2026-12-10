@@ -21,7 +21,7 @@ from urllib.parse import urljoin, urlsplit
 
 from bs4 import BeautifulSoup
 
-from .common import Item, SourceResult, base_domain, clean, fetch, iso, make_id, now_utc
+from .common import BROWSER_AFTER_BLOCK, Item, RobotsDisallowed, SourceResult, base_domain, clean, fetch, iso, make_id, now_utc
 
 SOURCE = "page_watch"
 BLOCKED_STATUSES = {401, 403, 406, 429, 503}
@@ -330,12 +330,15 @@ def collect(pao, prev_pages, fetcher=None, browser_mode=False):
         nonlocal blocked
         try:
             r = fetcher(url)
+        except RobotsDisallowed:
+            notes.append(f"{url} left unread (robots.txt asks readers not to)")
+            return None
         except Exception as e:  # noqa: BLE001
             blocked = True
             notes.append(f"couldn't open {url} ({type(e).__name__})")
             return None
         if r.status >= 400:
-            blocked = blocked or r.status in BLOCKED_STATUSES
+            blocked = blocked or (BROWSER_AFTER_BLOCK and r.status in BLOCKED_STATUSES)
             notes.append(f"{url} returned error {r.status}")
             return None
         return r

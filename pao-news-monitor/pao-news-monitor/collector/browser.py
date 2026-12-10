@@ -7,7 +7,7 @@ If Playwright isn't installed, the collector simply skips this step.
 """
 import os
 
-from .common import USER_AGENT, log
+from .common import USER_AGENT, log, refuse_if_disallowed, wait_turn
 
 PAGE_TIMEOUT_MS = 45_000
 SETTLE_MS = 6_000
@@ -49,6 +49,8 @@ class Browser:
                 log.info("browser close: %s", e)
 
     def fetch(self, url, **_):
+        refuse_if_disallowed(url)
+        wait_turn(url)
         if url.startswith("http://"):
             try:
                 r = self._open("https://" + url[7:])
