@@ -146,3 +146,26 @@ def test_send_now_wakes_the_sender_through_the_run_workflow_function():
     assert "A.startWorkflow" in (WEB / "run.js").read_text()
     brief = (WEB / "brief.js").read_text()
     assert 'A.startWorkflow("send")' in brief and brief.index('rpc("request_brief_send"') < brief.index('A.startWorkflow("send")')
+
+
+def test_second_seed_file_uses_real_pao_ids_and_is_safe_to_rerun():
+    sql = (ROOT / "supabase" / "seed-events-2.sql").read_text()
+    ids = {r["id"] for r in csv.DictReader(open(ROOT / "config" / "paos.csv", encoding="utf-8"))}
+    rows = re.findall(r"^\s+\('([a-z-]+)', '", sql, re.M)
+    assert len(rows) == 10 and all(r in ids for r in rows)
+    assert "on conflict (pao_id, title, start_date) do nothing" in sql and "join public.paos p on p.id = v.pao_id" in sql
+
+
+def test_keepalive_workflow_switches_every_scheduled_job_back_on():
+    kp = (ROOT.parent.parent / ".github" / "workflows" / "keepalive.yml").read_text()
+    assert 'cron: "17 0 1,15 * *"' in kp and "workflow_dispatch" in kp and "KEEPALIVE_TOKEN" in kp
+    for wf in ("collect.yml", "brief.yml", "send.yml", "events.yml", "keepalive.yml"):
+        assert wf in kp
+        assert (ROOT.parent.parent / ".github" / "workflows" / wf).exists()
+    assert "/enable" in kp and "exit $failed" in kp
+
+
+def test_the_recap_header_picture_has_no_reflection():
+    from PIL import Image
+    w, h = Image.open(WEB / "recap-header.jpg").size
+    assert (w, h) == (1520, 512)

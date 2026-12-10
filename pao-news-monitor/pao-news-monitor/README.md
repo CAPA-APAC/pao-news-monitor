@@ -175,6 +175,11 @@ Admins make all of these on the tracker: **Members → Edit** (most are under **
 
 **Send to Claude instead** if a site needs JavaScript to show its news (the health note says so), a whole source keeps failing for every PAO, or anything involving the code itself. Include the error text from the Actions run.
 
+## Keeping the jobs switched on
+GitHub switches off scheduled jobs in a **public** repository after 60 days with no activity in it (nobody pushing a change). When that happens the news collection, the brief, the sender and the Thursday events search simply stop, and the Status tab's "last run" time is the only sign. The **Keep jobs on** workflow (`.github/workflows/keepalive.yml`) prevents this: on the 1st and 15th of every month it switches all of them back on, itself included.
+
+One-time setup: GitHub > your profile picture > Settings > Developer settings > Fine-grained tokens > Generate new token. Choose **this repository only**, permission **Actions: Read and write** (nothing else) and the longest expiry. Then in the repository go to Settings > Secrets and variables > Actions > New repository secret, name it `KEEPALIVE_TOKEN`, and paste the token. Run **Actions > Keep jobs on > Run workflow** once and check that every line says `OK`. **Put the token's expiry date in a calendar:** when it expires the job fails visibly (red cross) and you make a new token and replace the secret. A private repository is not affected by the 60-day rule but uses up the free Actions minutes quickly.
+
 ## Known limits
 - Sites that block automated visitors or only show news with JavaScript are retried in a real (headless) browser. A few may still refuse, for example if they block overseas visitors (GitHub's servers are in the US). Their Google News coverage still works.
 - NewsAPI's free plan is officially for development use, and articles appear 24 hours late. Google News is the main news search; NewsAPI is just a bonus.

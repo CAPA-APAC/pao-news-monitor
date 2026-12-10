@@ -1,0 +1,43 @@
+name: Keep jobs on
+
+# GitHub switches off scheduled workflows in a public repository after 60 days with no repository activity.
+# This job runs twice a month and calls GitHub's "enable workflow" for every scheduled job (and for itself),
+# so the daily news collection, the brief, the sender and the Thursday events search keep running.
+# Needs one repository secret, KEEPALIVE_TOKEN: a fine-grained token for THIS repository only with
+# "Actions: Read and write" (nothing else). See README "Keeping the jobs switched on".
+on:
+  schedule:
+    - cron: "17 0 1,15 * *"   # the 1st and 15th at 00:17 UTC = 08:17 Malaysia time
+  workflow_dispatch:           # "Run workflow" button on the Actions tab
+
+permissions:
+  contents: read
+
+concurrency:
+  group: keepalive
+  cancel-in-progress: false
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Switch every scheduled workflow back on
+        env:
+          GH_TOKEN: ${{ secrets.KEEPALIVE_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error title=Keepalive::The repository secret KEEPALIVE_TOKEN is missing (see README: Keeping the jobs switched on)."
+            exit 1
+          fi
+          failed=0
+          for wf in collect.yml brief.yml send.yml events.yml keepalive.yml; do
+            if gh api --method PUT "repos/$REPO/actions/workflows/$wf/enable" >/dev/null 2>/tmp/err; then
+              echo "OK    $wf"
+            else
+              echo "::error title=Keepalive::$wf could not be switched on: $(tr '\n' ' ' </tmp/err | cut -c1-200)"
+              failed=1
+            fi
+          done
+          exit $failed

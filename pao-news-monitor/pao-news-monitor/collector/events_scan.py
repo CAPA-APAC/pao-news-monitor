@@ -212,7 +212,9 @@ def apply(store, series, editions, events, now):
     for e in editions:
         start, end = e["start"], e["end"]
         status = "provisional" if e["month_only"] else "confirmed"
-        match = next((ev for ev in events if same_event(ev, series, start)), None)
+        # when two rows of one organisation could be this edition (ENGAGE and ENGAGE Asia), the one with the closest start day is it
+        near = [ev for ev in events if same_event(ev, series, start)]
+        match = min(near, key=lambda ev: abs((parse_day(ev.get("start_date")) - start).days)) if near else None
         if match is None:
             row = {"pao_id": series["pao_id"], "title": f"{series['name']} {start.year}", "start_date": start.isoformat(),
                    "end_date": end.isoformat() if end else None, "city": e["city"], "country": e["country"], "url": e["url"],
