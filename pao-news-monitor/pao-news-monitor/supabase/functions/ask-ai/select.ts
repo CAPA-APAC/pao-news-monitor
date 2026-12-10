@@ -45,6 +45,10 @@ export const THEME_WORDS: Record<string, RegExp> = {
   // matched nothing and the model was handed the most recent items whatever they were about.
   engagement: /\b(collaborat\w*|co-?operat\w*|partner\w*|mou|memorand\w*|agreement|joint\w*|visit\w*|deleg\w*|courtesy|meeting|met with|signed|host\w*|co-?organis\w*|congress|conference|summit|forum|roundtable|wcoa|acca|ifac|workshop|seminar|exchange)\b/i,
 };
+// Words that say outright that organisations are working together (a headline like "VACPA strengthen international
+// cooperation at IFAC, CAPA and WCOA 2026 career events in Korea"). They outrank the looser event words above, so
+// a question about collaboration is not filled with every conference notice.
+const STRONG_COLLAB = /\b(collaborat\w*|co-?operat\w*|partner\w*|mou|memorand\w*|joint\w*|alliance\w*|delegation\w*|courtesy|co-?organis\w*|co-?host\w*|signed|signs|signing|agreement)\b/i;
 // The question is about who is working with whom (the answer must then list only real interactions)
 export const isCollaborationQuestion = (q: string) =>
   /\b(collaborat\w*|co-?operat\w*|partner\w*|mou|memorand\w*|working (?:together|with)|joint\w*|alliance\w*|visit\w*|deleg\w*)\b/i.test(q);
@@ -98,7 +102,9 @@ export function pickForTopic(pool: Item[], topic: string, max: number, perPaoMax
     for (const w of words) if (hay.includes(w)) s += 1;
     return s;
   };
-  const scored = pool.map((it) => ({ it, s: score(it) }));
+  const collab = isCollaborationQuestion(topic);
+  const scoreAll = (it: Item) => score(it) + (collab && STRONG_COLLAB.test(`${it.title} ${it.snippet ?? ""} ${it.ai_summary ?? ""}`) ? 3 : 0);
+  const scored = pool.map((it) => ({ it, s: scoreAll(it) }));
   const matched = scored.some((x) => x.s > 0) ? scored.filter((x) => x.s > 0) : scored;
   matched.sort((a, b) => b.s - a.s || rank(a.it) - rank(b.it) || when(b.it).localeCompare(when(a.it)));
   const perPao = new Map<string, number>(), out: Item[] = [];

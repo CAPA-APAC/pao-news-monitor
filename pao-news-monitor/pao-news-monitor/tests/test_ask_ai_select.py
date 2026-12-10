@@ -59,3 +59,20 @@ def test_prompt_forbids_notes_about_repeats_and_one_cell_rows():
     assert "Never add a row, line or note about repeats or duplicates" in INDEX
     assert "never in a one-cell row" in INDEX
     assert "ai-tnote" in (FN.parent.parent.parent / "web" / "ask-ai.js").read_text()
+
+
+VACPA = """
+import { pickForTopic } from "%s";
+const mk = (id, title, rel, day, pao = "x") => ({ id, pao_id: pao, title, source: "s", published_at: `2026-12-${day}`, relevance: rel });
+const pool = [mk("v", "VACPA STRENGTHEN INTERNATIONAL COOPERATION AT IFAC, CAPA AND WCOA 2026 CAREER EVENTS IN KOREA", "medium", "01", "vacpa")];
+for (let i = 0; i < 12; i++) pool.push(mk("c" + i, `Annual conference notice ${i}`, "high", "1" + (i %% 9), "p" + i));
+console.log(JSON.stringify(pickForTopic(pool, "who is collaborating and where?", 3).map((i) => i.id)));
+"""
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="node not installed")
+def test_a_plain_cooperation_headline_beats_conference_notices():
+    r = subprocess.run(["node", "--experimental-strip-types", "--no-warnings", "--input-type=module", "-e", VACPA % (FN / "select.ts")],
+                       capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stderr
+    assert "v" in json.loads(r.stdout.strip().splitlines()[-1])
