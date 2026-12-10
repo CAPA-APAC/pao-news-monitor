@@ -2,6 +2,11 @@
 
 Plain-language log of what changed and why, for anyone who isn't reading the code. One entry per fix or feature, newest first. See the User Guide for how to use each thing; see `_bmad-output/.../addendum.md` for technical detail.
 
+## 2026-12-11 — Projects: news alerts now add the comment deadline from the page they link to
+- The IFRS Foundation news alert of 10 Dec ("IASB proposes amendments to IFRS 18") is only a headline and a link, so the Projects scan found no dates and added nothing. The comment deadline is on the page behind the link.
+- When a standard setter's email has links, the scan now opens up to 4 of them (only email tracking links, or links that end on a standard setter's own site such as ifrs.org, iaasb.org, ethicsboard.org, ipsasb.org) and reads the page too. Dates found there are added as dashed "from email" rows until you tick "Looks right". Nothing else on the internet is opened.
+- Emails from the last 35 days that were read before and gave no dates are read once more (20 per collect run), so the IFRS 18 alert should appear after the next Collect news run.
+
 ## 2026-12-11 — Ask AI: "who is collaborating?" lists only real collaborations, and repeated headlines count once
 - Asked "who is collaborating and where?", Ask AI gave a table with one row per item, most saying "No external partner named". Two causes, both fixed: the question matched no items (so it was handed the latest ones whatever they were about), and nothing told it to skip items with no partner.
 - It now looks for visits, delegations, MoUs, joint or co-hosted events and congresses (for example WCOA, ACCA visits), matches "collaborating" to "collaboration", and lists only items that show organisations actually working together. If few exist it says so.
