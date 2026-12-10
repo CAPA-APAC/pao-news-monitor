@@ -30,9 +30,15 @@ export const THEME_WORDS: Record<string, RegExp> = {
   sustainability: /\b(sustainab\w*|esg|climate|issb|nature|carbon|green|net zero|ifrs s[12])\b/i,
   talent: /\b(talent|students?|young|youth|recruit\w*|retention|workforce|skills?|pipeline|careers?|education|universit\w*)\b/i,
   ethics_standards: /\b(ethic\w*|iesba|iaasb|standards?|audit quality|assurance|independence|isa|isqm)\b/i,
+  // "who is collaborating and where?": organisations actually doing something together. Without this the question
+  // matched nothing and the model was handed the most recent items whatever they were about.
+  engagement: /\b(collaborat\w*|co-?operat\w*|partner\w*|mou|memorand\w*|agreement|joint\w*|visit\w*|deleg\w*|courtesy|meeting|met with|signed|host\w*|co-?organis\w*|congress|conference|summit|forum|roundtable|wcoa|acca|ifac|workshop|seminar|exchange)\b/i,
 };
+// The question is about who is working with whom (the answer must then list only real interactions)
+export const isCollaborationQuestion = (q: string) =>
+  /\b(collaborat\w*|co-?operat\w*|partner\w*|mou|memorand\w*|working (?:together|with)|joint\w*|alliance\w*|visit\w*|deleg\w*)\b/i.test(q);
 const STOP = new Set(("the a an and or of in on to for with about across what which who how are is was were be been do does did " +
-  "there their them they this that these those any some region regional world global asia pacific capa pao paos " +
+  "who where when why whom there their them they this that these those any some region regional world global asia pacific capa pao paos " +
   "member members organisation organisations organization organizations concerns concern adoption tell me us give " +
   "show find latest recent recently news happening going update updates please can could would should " +
   "best top key main biggest important highlights highlight summary summarise summarize overview " +
@@ -68,7 +74,9 @@ export function withinDays(items: Item[], days: number | null, now = Date.now())
 
 export function pickForTopic(pool: Item[], topic: string, max: number, perPaoMax = 4): Item[] {
   const themes = Object.entries(THEME_WORDS).filter(([, rx]) => rx.test(topic)).map(([t]) => t);
-  const words = [...new Set(norm(topic).split(" ").filter((w) => w.length >= 3 && !STOP.has(w)))];
+  // "collaborating" should find "collaboration": compare word stems
+  const stem = (w: string) => w.replace(/(ing|ions?|ors?|ed|es|s)$/, "");
+  const words = [...new Set(norm(topic).split(" ").filter((w) => w.length >= 3 && !STOP.has(w)).map(stem).filter((w) => w.length >= 4))];
   const score = (it: Item) => {
     const hay = norm(`${it.title} ${it.snippet ?? ""} ${it.ai_summary ?? ""} ${it.category ?? ""}`);
     let s = 0;
