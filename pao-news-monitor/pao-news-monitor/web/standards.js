@@ -20,6 +20,10 @@
   const canEdit = () => A.can("add_items");
   const safeUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : "");
   const MAX_PER_DAY = 3;
+  // A week shows at most this many bars (3 on a phone); the rest fold into one "+N more" line that opens the list.
+  // Meetings of one setter on the same days are already one bar, but a week can still hold a dozen different dates.
+  const phone = () => window.matchMedia && window.matchMedia("(max-width: 640px)").matches;
+  const maxLanes = () => (phone() ? 3 : 5);
 
   // a small icon per kind of date, so the kind never depends on colour alone (24x24, drawn with strokes)
   const ICON = {
@@ -125,13 +129,15 @@
     const head = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => `<span class="std-wd">${d}</span>`).join("");
     const weeks = L.monthWeeks(y, m).map((days) => {
       const w = L.layoutWeek(days, evs);
-      const rows = `auto ${"22px ".repeat(w.lanes)}minmax(44px, auto)`;
+      const cap = maxLanes(), folded = w.lanes > cap, shown = Math.min(w.lanes, cap);
+      const hidden = w.bars.filter((b) => b.lane >= cap);
+      const rows = `auto ${"22px ".repeat(shown)}${folded ? "22px " : ""}minmax(44px, auto)`;
       const bg = days.map((d) => `<span class="std-cell${d === t ? " today" : ""}${Number(d.slice(5, 7)) - 1 !== m ? " out" : ""}"></span>`).join("");
       const nums = days.map((d, i) => {
         const n = all.filter((e) => e.start_date <= d && L.endOf(e) >= d).length;
         return `<button type="button" class="std-daynum${d === t ? " today" : ""}${Number(d.slice(5, 7)) - 1 !== m ? " out" : ""}" data-day="${d}" style="grid-column:${i + 1};grid-row:1" aria-label="${esc(L.fmtDay(d))}, ${n} date${n === 1 ? "" : "s"}">${Number(d.slice(8))}${d.endsWith("-01") ? ` <span class="std-mon">${L.fmtDay(d, false).split(" ")[1]}</span>` : ""}</button>`;
       }).join("");
-      const bars = w.bars.map((b) => {
+      const bars = w.bars.filter((b) => b.lane < cap).map((b) => {
         const p = projectOf(b.ev.project_id);
         return chip(b.ev, `bar${b.fromPrev ? " from-prev" : ""}${b.toNext ? " to-next" : ""}${b.ev.grouped ? " crowd" : ""}`, `grid-column:${b.col + 1} / span ${b.span};grid-row:${2 + b.lane}`,
           b.ev.grouped ? crowdText(b.ev) : `${abbr(p?.pao_id)} · ${p?.title || ""} · ${L.typeOf(b.ev.type).short}`);
@@ -139,12 +145,13 @@
       const points = w.points.map((list, i) => {
         if (!list.length) return "";
         const more = list.length - MAX_PER_DAY;
-        return `<div class="std-points" style="grid-column:${i + 1};grid-row:${2 + w.lanes}">${list.slice(0, MAX_PER_DAY).map((ev) => {
+        return `<div class="std-points" style="grid-column:${i + 1};grid-row:${2 + shown + (folded ? 1 : 0)}">${list.slice(0, MAX_PER_DAY).map((ev) => {
           const p = projectOf(ev.project_id);
           return chip(ev, `pt${ev.grouped ? " crowd" : ""}`, "", ev.grouped ? crowdText(ev) : `${abbr(p?.pao_id)} · ${ev.title || L.typeOf(ev.type).short}`);
         }).join("")}${more > 0 ? `<button type="button" class="std-more" data-day="${days[i]}">+${more} more</button>` : ""}</div>`;
       }).join("");
-      return `<div class="std-week" style="grid-template-rows:${rows}"><div class="std-week-bg" aria-hidden="true">${bg}</div>${nums}${bars}${points}</div>`;
+      const foldRow = folded ? `<button type="button" class="std-more std-week-more" data-week="${days[0]}" style="grid-column:1 / span 7;grid-row:${2 + shown}">+${hidden.length} more date${hidden.length === 1 ? "" : "s"} this week</button>` : "";
+      return `<div class="std-week" style="grid-template-rows:${rows}"><div class="std-week-bg" aria-hidden="true">${bg}</div>${nums}${bars}${foldRow}${points}</div>`;
     }).join("");
     $("#std-cal").innerHTML = `<div class="std-cal"><div class="std-weekdays">${head}</div>${weeks}</div>`;
 
@@ -259,15 +266,19 @@
       </div>`;
     openDialog("#std-detail-dialog");
   }
-  function dayList(day) {
-    const list = filtered().filter((e) => e.start_date <= day && L.endOf(e) >= day);
-    $("#std-detail").innerHTML = `<h2>${esc(L.fmtDay(day))}</h2>
+  function listDialog(heading, list, addDay) {
+    $("#std-detail").innerHTML = `<h2>${esc(heading)}</h2>
       ${list.length ? `<ul class="std-daylist">${list.map((ev) => { const p = projectOf(ev.project_id);
         return `<li><button type="button" class="std-up" data-ev="${ev.id}"><span class="std-dot t-${ev.type}">${icon(ev.type, 13)}</span>
-          <span class="std-up-main"><b>${esc(abbr(p?.pao_id))}</b> · ${esc(p?.title || "")}<span class="muted small"> — ${esc(L.typeOf(ev.type).label)}${L.isPeriod(ev) ? ` (${esc(L.fmtRange(ev.start_date, ev.end_date))})` : ""}</span></span></button></li>`; }).join("")}</ul>`
+          <span class="std-up-main"><b>${esc(abbr(p?.pao_id))}</b> · ${esc(p?.title || "")}<span class="muted small"> — ${esc(L.typeOf(ev.type).label)}${L.isPeriod(ev) ? ` (${esc(L.fmtRange(ev.start_date, ev.end_date))})` : ` (${esc(L.fmtDay(ev.start_date))})`}</span></span></button></li>`; }).join("")}</ul>`
         : `<p class="muted">Nothing on this day.</p>`}
-      <div class="dialog-actions">${canEdit() && S.projects.length ? `<button class="btn" type="button" data-add-on="${day}">+ Add a date on this day</button>` : ""}<button class="btn primary" type="button" data-close>Close</button></div>`;
+      <div class="dialog-actions">${addDay && canEdit() && S.projects.length ? `<button class="btn" type="button" data-add-on="${addDay}">+ Add a date on this day</button>` : ""}<button class="btn primary" type="button" data-close>Close</button></div>`;
     openDialog("#std-detail-dialog");
+  }
+  function dayList(day) { listDialog(L.fmtDay(day), filtered().filter((e) => e.start_date <= day && L.endOf(e) >= day), day); }
+  function weekList(first) {
+    const last = L.addDays(first, 6);
+    listDialog(`${L.fmtDay(first)} – ${L.fmtDay(last)}`, filtered().filter((e) => e.start_date <= last && L.endOf(e) >= first).sort(L.byStart), "");
   }
   function openDialog(sel) { const d = $(sel); if (!d.open) d.showModal(); }
 
@@ -402,6 +413,8 @@
     });
     $("#std-project").addEventListener("change", (e) => { S.project = e.target.value; render(); });
     const step = (n) => { const d = new Date(S.month.y, S.month.m + n, 1); S.month = { y: d.getFullYear(), m: d.getMonth() }; render(); };
+    // turning the phone sideways changes how many bars a week shows
+    if (window.matchMedia) window.matchMedia("(max-width: 640px)").addEventListener("change", () => { if (S.loaded) render(); });
     $("#std-prev").addEventListener("click", () => step(-1));
     $("#std-next").addEventListener("click", () => step(1));
     $("#std-today").addEventListener("click", () => { const d = new Date(); S.month = { y: d.getFullYear(), m: d.getMonth() }; render(); });
@@ -409,6 +422,7 @@
       const b = e.target.closest("button"); if (!b) return;
       if (b.dataset.ev) return detail(b.dataset.ev);
       if (b.dataset.day) return dayList(b.dataset.day);
+      if (b.dataset.week) return weekList(b.dataset.week);
       if (b.dataset.editStandard) return standardDialog(b.dataset.editStandard);
       if (b.dataset.foldAll) {
         const open = b.dataset.foldAll === "open";

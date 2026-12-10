@@ -1193,3 +1193,7 @@ kbd { font: inherit; font-size: 12px; padding: 1px 6px; border: 1px solid var(--
 /* Ask AI uses CAPA crimson wherever the rest of the tracker uses teal (focus rings, links, number chips) */
 .ask-view, .ask-view dialog, #ai-save, #ai-confirm { --accent: var(--brand); --accent-soft: var(--brand-soft); }
 @media print { .ask-view .ai-bar, .ask-actions { display: none; } }
+
+/* Projects calendar: weeks with many bars fold the rest into one line */
+.std-week-more { z-index: 1; padding: 0 8px; min-height: 22px; font-weight: 600; color: var(--ink-2); background: var(--surface-2); border-radius: 6px; margin: 0 2px; }
+.std-week-more:hover { color: var(--ink); text-decoration: none; background: color-mix(in srgb, var(--ink) 8%, var(--surface-2)); }

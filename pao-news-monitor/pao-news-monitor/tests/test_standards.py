@@ -216,3 +216,48 @@ def test_a_damaged_pdf_does_not_stop_the_email():
     iaasb = PAO(id="iaasb", group="Stakeholder", jurisdiction="Standard Setters", name="International Auditing and Assurance Standards Board", abbr="IAASB", website="https://www.iaasb.org/")
     [item] = email_inbox.parse_message(mail("Secretariat <info@iaasb.org>", "Agenda", b"%PDF-1.4 broken"), [iaasb])
     assert "agenda attached" in item.content and "Attachment" not in item.content
+
+
+# ---------- news alerts: the deadline is on the page the link leads to ----------
+ALERT = ("10 December 2026 IASB proposes amendments to IFRS 18 (https://c2vmk04.eu1.hubspotlinks.com/Ctc/abc)\n"
+         "Unsubscribe (https://c2vmk04.eu1.hubspotlinks.com/Ctc/unsub)  Elsewhere (https://example.com/page)")
+PAGE = "IASB proposes amendments to IFRS 18. Comments are requested by 8 April 2027."
+
+
+def fake_fetch(pages):
+    asked = []
+
+    def get(url, sites):
+        asked.append(url)
+        return pages.get(url)
+    get.asked = asked
+    return get
+
+
+def test_links_in_an_alert_are_followed_but_only_to_a_setters_site():
+    get = fake_fetch({"https://c2vmk04.eu1.hubspotlinks.com/Ctc/abc": ("https://www.ifrs.org/news/ifrs-18/", PAGE)})
+    out = standards.linked_pages(ALERT, standards.setter_sites([]), get)
+    assert "https://www.ifrs.org/news/ifrs-18/" in out and "8 April 2027" in out
+    assert get.asked == ["https://c2vmk04.eu1.hubspotlinks.com/Ctc/abc"]      # the unsubscribe link and example.com are never fetched
+
+
+def test_the_page_text_reaches_the_ai_and_the_deadline_lands_on_the_calendar(store):
+    add_email(store, "e1", pao="iaasb", title="IFRS Foundation news alert", content=ALERT)
+    chain = FakeChain(answer(std("IFRS 18 amendments", d("exposure_draft", "2026-12-10", "2027-04-08", "Comments due"))))
+    get = fake_fetch({"https://c2vmk04.eu1.hubspotlinks.com/Ctc/abc": ("https://www.ifrs.org/news/ifrs-18/", PAGE)})
+    note = standards.scan(store, chain, NOW, fetch=get)
+    assert "added 1 date(s)" in note and "8 April 2027" in chain.asked[0][1]
+    [ev] = store.std_events()
+    assert (ev["start_date"], ev["end_date"], ev["source"]) == ("2026-12-10", "2027-04-08", "email")
+
+
+def test_an_email_read_before_links_were_followed_is_read_once_more(store):
+    add_email(store, "e1", title="IFRS Foundation news alert", content=ALERT)
+    store.std_mark_scanned([{"item_id": "e1", "events": 0}])                   # how the old code left an email with no dates
+    chain = FakeChain(answer(std("IFRS 18 amendments", d("exposure_draft", "2026-12-10", "2027-04-08"))))
+    get = fake_fetch({"https://c2vmk04.eu1.hubspotlinks.com/Ctc/abc": ("https://www.ifrs.org/news/ifrs-18/", PAGE)})
+    assert "added 1 date(s)" in standards.scan(store, chain, NOW, fetch=get)
+    # an email read WITH its pages that still had nothing is not read a third time
+    add_email(store, "e2", title="Webinar", content="Join our webinar")
+    standards.scan(store, FakeChain(answer()), NOW, fetch=get)
+    assert standards.scan(store, FakeChain(), NOW, fetch=get) == "Standards: no new emails from standard setters"
