@@ -2,6 +2,12 @@
 
 Plain-language log of what changed and why, for anyone who isn't reading the code. One entry per fix or feature, newest first. See the User Guide for how to use each thing; see `_bmad-output/.../addendum.md` for technical detail.
 
+## 2026-12-10 — Recap header trimmed, jobs kept switched on, 10 more events
+- **Recap header:** the faint mirror reflection under the skyline is cropped off, on the Brief tab and in the email (it is the same picture file).
+- **Keep jobs on (new workflow):** GitHub switches off scheduled jobs in a public repository after 60 days with no activity. On the 1st and 15th of each month a small job now switches the collector, brief, sender and events search back on. One-time setup: a repository secret `KEEPALIVE_TOKEN` (steps in the README, "Keeping the jobs switched on").
+- **Second batch of events:** `supabase/seed-events-2.sql` adds 10 events (IPA, AICPA & CIMA, ICAI, AFROSAI-E, IASB, IPSASB). Paste it into Supabase > SQL Editor. Safe to run again. Four are provisional (dashed) because the days are not published yet.
+- **Weekly events search:** when two events of one organisation could both match, it now picks the one whose start day is closest, so a suggestion can't land on the wrong row.
+
 ## 2026-12-10 — Brief: recap text kept off the GitHub run page, send check every 4 hours
 - When the Brief workflow ran, it printed the whole recap on the GitHub Actions run page. It now prints only the counts and which AI models were used. The recap itself stays in your database and on the Brief tab.
 - **Send now starts the sender straight away.** Before, it only queued the brief and waited for GitHub's timer, which ran hours late (one brief took 2h 30m). It now uses the same hidden helper as Update news and Create brief, so the email goes out within a couple of minutes. The timer still runs every 4 hours as a safety net.

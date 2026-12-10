@@ -181,3 +181,13 @@ def test_running_the_search_twice_adds_it_once(tmp_path, monkeypatch):
     run(s, [edition(), edition()], monkeypatch)
     run(s, [edition()], monkeypatch)
     assert len(rows(s)) == 1
+
+
+def test_the_closest_row_is_the_edition_when_two_rows_share_a_name(tmp_path, monkeypatch):
+    s = store_with(tmp_path, [
+        {"title": "WOFA Asia 2027", "start_date": "2027-08-01", "end_date": None, "status": "provisional", "source": "seed"},
+        {"title": "WOFA 2027", "start_date": "2027-03-14", "end_date": "2027-03-16", "status": "confirmed", "source": "manual"},
+    ])
+    run(s, [edition()], monkeypatch)       # the same dates as the March row: nothing is suggested on the August one
+    by = {r["title"]: r for r in rows(s)}
+    assert len(by) == 2 and not by["WOFA Asia 2027"].get("suggest_start") and not by["WOFA 2027"].get("suggest_start")
