@@ -296,7 +296,7 @@
         <button class="btn" id="ask-back" type="button" hidden>← Back to news</button><!-- not shown: the News tab presses it -->
         <div class="ask-actions" hidden>
           <button class="btn ghost ask-act" id="ai-new" type="button" disabled title="Start a new question"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span>New question</span></button>
-          <button class="btn ghost ask-act" id="ai-download" type="button" disabled title="Save this chat: your questions, the answers and their sources"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg><span>Save the chat</span></button>
+          <button class="btn ghost ask-act" id="ai-download" type="button" disabled title="Save this chat as a PDF or Word file: your questions, the answers and their sources"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg><span>Save the chat</span></button>
         </div>
       </div>
       <div id="ai-demo" class="error-box" hidden>Ask AI needs a live database - it isn't available in demo mode.</div>
@@ -329,6 +329,15 @@
           <p id="ai-note" class="ai-foot"></p>
         </div>
       </div>
+      <dialog id="ai-save" class="ai-confirm" aria-labelledby="ai-save-title">
+        <h3 id="ai-save-title">Save the chat</h3>
+        <p class="muted">Questions, answers with their tables, and the sources under each answer.</p>
+        <div class="ai-save-opts">
+          <button class="btn" id="ai-save-pdf" type="button"><b>Save as PDF</b><span>Opens the print window: choose "Save as PDF"</span></button>
+          <button class="btn" id="ai-save-word" type="button"><b>Download Word</b><span>A .doc file you can edit</span></button>
+        </div>
+        <div class="ai-confirm-actions"><button class="btn ghost" id="ai-save-cancel" type="button">Cancel</button></div>
+      </dialog>
       <dialog id="ai-confirm" class="ai-confirm" aria-labelledby="ai-confirm-title">
         <form method="dialog">
           <h3 id="ai-confirm-title">Start a new question?</h3>

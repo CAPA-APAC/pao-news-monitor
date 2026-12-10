@@ -180,3 +180,27 @@ def test_supabase_scheduler_starts_the_four_jobs_on_the_same_times_as_the_workfl
     assert "cron.schedule('pao-send'" in sql and "gh_dispatch_send_if_queued" in sql
     assert "vault.decrypted_secrets" in sql and "revoke all on function public.gh_dispatch(text) from public, anon, authenticated" in sql
     assert "ghp_" not in sql and "github_pat_" not in sql          # the token is never in the file
+
+
+# ---- Ask AI tab polish (colour, numbering, folded sources, PDF / Word saving) ----
+ASK_JS = (WEB / "ask-ai.js").read_text()
+CSS = (WEB / "style.css").read_text()
+
+
+def test_ask_ai_is_crimson_not_green():
+    assert ".ask-view, .ask-view dialog, #ai-save, #ai-confirm { --accent: var(--brand)" in CSS
+    assert ".ai-table th { background: var(--surface-2); }" in CSS
+
+
+def test_ask_ai_lists_survive_blank_lines_and_sources_fold():
+    assert 'value="${Number(numbered[1])}"' in ASK_JS            # an item keeps its own number
+    assert "LIST_ITEM.test(next)" in ASK_JS                      # a blank line between items keeps the list open
+    assert '<details class="ai-srcs">' in ASK_JS and "ai-srcs[open]" in CSS
+    assert "function renumber(" in ASK_JS
+
+
+def test_ask_ai_saves_as_pdf_or_word_not_plain_text():
+    assert "capa-ask-ai" not in ASK_JS and "text/plain" not in ASK_JS
+    assert "application/msword" in ASK_JS and "f.contentWindow.print()" in ASK_JS
+    for ident in ("ai-save", "ai-save-pdf", "ai-save-word"):
+        assert f'id="{ident}"' in HTML

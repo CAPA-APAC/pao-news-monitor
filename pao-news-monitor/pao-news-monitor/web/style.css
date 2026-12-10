@@ -525,7 +525,7 @@ dialog.zoom img { display: block; max-width: 100%; max-height: calc(100vh - 120p
 
 /* one bar holds the question, the PAO picker and the send button */
 .ai-bar { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 12px 12px 10px 16px; box-shadow: 0 1px 2px rgb(0 0 0 / .04), 0 6px 20px rgb(0 0 0 / .05); transition: border-color 150ms ease, box-shadow 200ms ease; }
-.ai-bar:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent), 0 6px 20px rgb(0 0 0 / .06); }
+.ai-bar:focus-within { border-color: var(--action); box-shadow: 0 0 0 3px color-mix(in srgb, var(--action) 16%, transparent), 0 6px 20px rgb(0 0 0 / .06); }
 .ai-bar textarea { display: block; width: 100%; box-sizing: border-box; min-height: 28px; max-height: 200px; resize: none; border: 0; background: none; color: var(--ink); font: inherit; font-size: 16px; line-height: 1.5; padding: 2px 0; overflow-y: auto; }
 .ai-bar textarea:focus, .ai-bar textarea:focus-visible { outline: none; }
 .ai-bar textarea::placeholder { color: var(--ink-2); opacity: .75; }
@@ -550,7 +550,7 @@ dialog.zoom img { display: block; max-width: 100%; max-height: calc(100vh - 120p
 .ai-pao-list { max-height: 280px; overflow-y: auto; display: grid; gap: 1px; }
 .ai-opt { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; width: 100%; text-align: left; padding: 8px 10px; border: 0; border-radius: 8px; background: none; color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
 .ai-opt:hover, .ai-opt:focus-visible { background: var(--surface-2); outline: none; }
-.ai-opt[aria-selected="true"] .ai-opt-main { font-weight: 600; color: var(--accent); }
+.ai-opt[aria-selected="true"] .ai-opt-main { font-weight: 600; color: var(--brand); }
 .ai-opt-sub { font-size: 12px; color: var(--ink-2); }
 .ai-opt-line { height: 1px; background: var(--line); margin: 4px 6px; }
 .ai-opt-none { margin: 8px 10px; }
@@ -574,10 +574,10 @@ dialog.zoom img { display: block; max-width: 100%; max-height: calc(100vh - 120p
 .ai-msg .ai-meta { margin: 10px 0 0; font-size: 12.5px; color: var(--ink-2); }
 .ai-note-line { display: flex; align-items: center; gap: 12px; color: var(--ink-2); font-size: 12.5px; }
 .ai-note-line::before, .ai-note-line::after { content: ""; flex: 1; height: 1px; background: var(--line); }
-.ai-sources { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 14px; }
+.ai-sources { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
 .ai-src-label { font-size: 12.5px; color: var(--ink-2); margin-right: 2px; }
 .ai-src { display: inline-flex; align-items: center; gap: 7px; max-width: 280px; padding: 4px 10px 4px 5px; border-radius: 999px; background: var(--surface-2); color: var(--ink); text-decoration: none; font-size: 12.5px; transition: background-color 150ms ease, transform 160ms var(--ease); }
-.ai-src b { flex: none; display: grid; place-items: center; min-width: 20px; height: 20px; border-radius: 999px; background: var(--panel); color: var(--accent); font-size: 11.5px; }
+.ai-src b { flex: none; display: grid; place-items: center; min-width: 20px; height: 20px; border-radius: 999px; background: var(--panel); color: var(--brand); font-size: 11.5px; }
 .ai-src span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ai-src:hover { background: var(--line-soft); text-decoration: underline; }
 .ai-src:active { transform: scale(.97); }
@@ -612,8 +612,22 @@ dialog.zoom img { display: block; max-width: 100%; max-height: calc(100vh - 120p
 .ai-table { overflow-x: auto; margin: 0 0 10px; }
 .ai-table table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
 .ai-table th, .ai-table td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
-.ai-table th { background: var(--accent-soft); }
-.ai-cite { text-decoration: none; font-weight: 600; }
+.ai-table th { background: var(--surface-2); }
+.ai-cite { text-decoration: none; font-weight: 600; color: var(--brand); }
+.ai-cite-x { font-weight: 600; color: var(--warn-ink); cursor: help; }
+.ai-msg a:not(.ai-src):not(.ai-cite) { color: var(--brand); }
+.ai-msg :focus-visible, .ai-bar :focus-visible, .ai-confirm :focus-visible { outline-color: var(--action); }
+.ai-sug:focus-visible, .ai-opt:focus-visible, .ai-pao-btn:focus-visible { outline: 2px solid var(--action); outline-offset: 1px; }
+.ai-srcs { margin-top: 12px; font-size: 13.5px; }
+.ai-srcs > summary { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; list-style: none; color: var(--ink-2); padding: 3px 10px 3px 8px; border-radius: 999px; user-select: none; }
+.ai-srcs > summary::-webkit-details-marker { display: none; }
+.ai-srcs > summary::before { content: ""; width: 6px; height: 6px; border-right: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; transform: rotate(-45deg); transition: transform 160ms var(--ease); }
+.ai-srcs[open] > summary::before { transform: rotate(45deg); }
+.ai-srcs > summary:hover { background: var(--surface-2); color: var(--ink); }
+.ai-src-count { min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--surface-2); color: var(--ink); font-size: 11.5px; font-weight: 600; text-align: center; }
+.ai-save-opts { display: grid; gap: 8px; margin: 0 0 16px; }
+.ai-save-opts .btn { display: grid; justify-items: start; gap: 2px; text-align: left; padding: 10px 14px; height: auto; }
+.ai-save-opts .btn span { font-size: 12.5px; color: var(--ink-2); font-weight: 400; }
 .ai-cite:hover { text-decoration: underline; }
 .ai-sources { margin: 6px 0 4px; font-size: 13.5px; }
 .ai-sources summary { cursor: pointer; font-weight: 600; }
@@ -1174,3 +1188,7 @@ kbd { font: inherit; font-size: 12px; padding: 1px 6px; border: 1px solid var(--
 .sel-bar .btn:disabled { opacity: .45; cursor: default; }
 @media (max-width: 640px) { .sel-bar { padding: 8px 14px; } .sel-label { display: none; } }
 @media (prefers-reduced-motion: reduce) { .sel-bar { animation: none; } }
+
+/* Ask AI uses CAPA crimson wherever the rest of the tracker uses teal (focus rings, links, number chips) */
+.ask-view, .ask-view dialog, #ai-save, #ai-confirm { --accent: var(--brand); --accent-soft: var(--brand-soft); }
+@media print { .ask-view .ai-bar, .ask-actions { display: none; } }

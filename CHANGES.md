@@ -2,6 +2,12 @@
 
 Plain-language log of what changed and why, for anyone who isn't reading the code. One entry per fix or feature, newest first. See the User Guide for how to use each thing; see `_bmad-output/.../addendum.md` for technical detail.
 
+## 2026-12-11 — Ask AI: red instead of green, tidy numbering, folded sources, PDF and Word saving
+- **Colour:** the Ask AI tab no longer uses the tracker's green. Focus rings, links, source numbers and the table header are CAPA red or neutral grey.
+- **Numbering:** a numbered list in an answer counts 1, 2, 3 again (before, every item said "1."). Source numbers in the text are renumbered in the order the answer first uses them, so you no longer see jumps like 4, 9, 12. A number that is not one of the listed sources shows as an amber "?" instead of a dead link.
+- **Sources folded:** under each answer, "Sources (N)" is closed by default; click to open the list.
+- **Saving the chat:** "Save the chat" now asks PDF or Word instead of making a plain .txt file. **Save as PDF** opens the print window (pick "Save as PDF"); **Download Word** gives a .doc. Both look like the answer on screen: questions in grey boxes, real tables, and the sources listed in full under each answer.
+
 ## 2026-12-10 — Privacy notice, Submit feedback, shorter clean-up
 - **New privacy notice** (English and Bahasa Malaysia): names CAPA and its contact (events@capa-apac.org), lists exactly what is sent to the AI providers, where data is held, how long it is kept, and how to ask to see, correct or delete it. The terms of use now name CAPA and use Hong Kong law. **Everyone is asked to agree again** the next time they sign in.
 - **Submit feedback** in the account menu: ideas, problems, privacy requests, and objections from a member organisation. Admins read them under **Admin > Feedback and requests**. Run `supabase/update-28.sql` to switch it on.
