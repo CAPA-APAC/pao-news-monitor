@@ -2,6 +2,14 @@
 
 Plain-language log of what changed and why, for anyone who isn't reading the code. One entry per fix or feature, newest first. See the User Guide for how to use each thing; see `_bmad-output/.../addendum.md` for technical detail.
 
+## 2026-12-10 — Privacy notice, Submit feedback, shorter clean-up
+- **New privacy notice** (English and Bahasa Malaysia): names CAPA and its contact (events@capa-apac.org), lists exactly what is sent to the AI providers, where data is held, how long it is kept, and how to ask to see, correct or delete it. The terms of use now name CAPA and use Hong Kong law. **Everyone is asked to agree again** the next time they sign in.
+- **Submit feedback** in the account menu: ideas, problems, privacy requests, and objections from a member organisation. Admins read them under **Admin > Feedback and requests**. Run `supabase/update-28.sql` to switch it on.
+- **Shorter, priority-based clean-up** (same `update-28.sql`): removed items 30 days, no relevance 6 months, Low 12 months, Medium 24 months, High 5 years; briefs 5 years; Ask AI conversations 12 months.
+- The news reader now reads each site's robots.txt first and waits a second between requests to the same site.
+- Recap emails now end with a link to the privacy notice and the contact address.
+- The Excel reader looks for a current SheetJS file at `web/vendor/xlsx.full.min.js` first.
+
 ## 2026-12-10 — Jobs start on time: Supabase now starts them
 - GitHub started the daily news collection hours late (set for 05:37, it ran at 14:05 one day). Supabase's own scheduler now tells GitHub to start **collect** at 05:37, the **brief** at 12:03 and the **events search** on Thursdays at 11:23, and checks every 5 minutes for a queued brief to send. GitHub's own timers stay on as a backup.
 - **To switch it on:** add a secret `gh_dispatch_token` in Supabase > Integrations > Vault (a fine-grained GitHub token, this repository only, Actions: Read and write), then run `supabase/update-27.sql` in the SQL Editor. Test line and details are in the README ("Jobs that start on time").

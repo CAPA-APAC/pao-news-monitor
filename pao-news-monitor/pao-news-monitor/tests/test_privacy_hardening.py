@@ -34,7 +34,7 @@ def test_website_sends_safe_headers():
 
 def test_privacy_page_exists_and_is_linked_from_the_app():
     page = (ROOT / "web" / "privacy.html").read_text()
-    for needle in ("Supabase", "Cloudflare", "GitHub", "unsubscribe", "90 days", "12 months"):
+    for needle in ("Supabase", "Cloudflare", "GitHub", "unsubscribe", "30 days", "12 months", "5 years"):
         assert needle in page
     assert page.count("privacy.html") == 0
     html = (ROOT / "web" / "index.html").read_text()

@@ -15,14 +15,26 @@ import sys
 from email.message import EmailMessage
 from email.utils import formataddr, make_msgid
 
-from .common import ROOT, iso, now_utc
+from .common import CONTACT_EMAIL, ROOT, SITE_URL, iso, now_utc
 from .store import get_store
 
 SENDER_NAME = os.environ.get("BRIEF_SENDER_NAME", "CAPA News Monitor")
 BCC_PER_MESSAGE = 90          # Gmail accepts up to 100 recipients per message
 AI_NOTE = re.compile(r"^>\s*(Draft written by AI|No AI model was available).*$", re.M)
+PRIVACY_URL = f"{SITE_URL}/privacy.html" if SITE_URL else ""
+PRIVACY_NOTE = ("How CAPA handles your email address: " + (f"{PRIVACY_URL}. " if PRIVACY_URL else "ask us. ")
+                + f"Questions or requests: {CONTACT_EMAIL}.")
 OPT_OUT = ("You are receiving this because you are on CAPA's PAO News Monitor mailing list. "
-           "To stop receiving it, reply to this email with \"unsubscribe\".")
+           "To stop receiving it, reply to this email with \"unsubscribe\". " + PRIVACY_NOTE)
+
+
+def footer_html(text):
+    """The footer as safe HTML, with the privacy address made clickable."""
+    out = html.escape(text)
+    if PRIVACY_URL:
+        link = html.escape(PRIVACY_URL)
+        out = out.replace(link, f'<a href="{link}" style="color:inherit">{link}</a>', 1)
+    return out
 FOOTER = ("This briefing was prepared with AI assistance from public sources and reviewed by CAPA staff. "
           "Numbers in [brackets] link to the sources. " + OPT_OUT)
 RECAP_FOOTER = ("This recap was prepared with AI assistance from public sources and reviewed by CAPA staff. "
@@ -117,7 +129,7 @@ def to_html(md, source_list):
     body = "\n".join(out)
     return (f'<div style="font-family:Calibri,Arial,sans-serif;font-size:15px;line-height:1.5;color:#1c1c1a;max-width:760px">'
             f'{body}<hr style="border:0;border-top:1px solid #ddd;margin:18px 0 8px">'
-            f'<p style="font-size:12px;color:#777">{html.escape(FOOTER)}</p></div>')
+            f'<p style="font-size:12px;color:#777">{footer_html(FOOTER)}</p></div>')
 
 
 # ---------- recap layout (same as the web page's Copy for email) ----------
@@ -215,7 +227,7 @@ def recap_html(r, header_src):
         f'<td rowspan="2" valign="top" style="{box};width:34%">{head(LABELS["other"])}{lst(r["other"])}</td></tr>',
         f'<tr><td colspan="2" valign="top" style="{box}">{head(LABELS["medium"])}{lst(r["medium"])}</td></tr>',
         f'<tr><td colspan="3" style="padding:12px 0 0;font-size:12px;color:#6e6e73"><b>No news found:</b> {esc(r["quiet"])}</td></tr>' if r["quiet"] else "",
-        f'<tr><td colspan="3" style="padding:12px 0 0;font-size:12px;color:#6e6e73">{esc(RECAP_FOOTER)}</td></tr>',
+        f'<tr><td colspan="3" style="padding:12px 0 0;font-size:12px;color:#6e6e73">{footer_html(RECAP_FOOTER)}</td></tr>',
     ]
     return ('<table role="presentation" width="760" cellpadding="0" cellspacing="0" style="width:760px;max-width:100%;'
             'border-collapse:collapse;font-family:Calibri,Arial,sans-serif;color:#1d1d1f">' + "".join(rows) + "</table>")

@@ -20,7 +20,7 @@ from urllib.parse import parse_qs, quote, urlsplit
 
 import feedparser
 
-from .common import Item, SourceResult, base_domain, clean, fetch, iso, log, make_id, normalize_url, now_utc, session
+from .common import Item, SourceResult, base_domain, clean, fetch_feed as fetch, iso, log, make_id, normalize_url, now_utc, session
 
 LOOKBACK_DAYS = 30
 

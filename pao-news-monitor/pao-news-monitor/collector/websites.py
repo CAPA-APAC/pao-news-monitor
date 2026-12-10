@@ -27,8 +27,8 @@ from urllib.parse import urljoin, urlsplit
 import feedparser
 from bs4 import BeautifulSoup
 
-from .common import (Item, SourceResult, base_domain, clean, fetch, guess_date, iso,
-                     log, make_id, normalize_url)
+from .common import (BROWSER_AFTER_BLOCK, Item, RobotsDisallowed, SourceResult, base_domain, clean, fetch,
+                     guess_date, iso, log, make_id, normalize_url)
 
 SOURCE = "website"
 
@@ -343,7 +343,7 @@ def collect(pao, fetcher=None, browser_mode=False):
         # 1. explicit feed (covers the news; publications/events pages are still scanned below)
         if not browser_mode:
             for feed_url in pao.split(pao.feed_url):
-                r = fetch(feed_url)
+                r = fetch(feed_url, robots=False)      # a feed is offered to programs on purpose
                 for it in parse_feed(r.content, pao, r.url):
                     found.setdefault(it.id, it)
             if found:
@@ -354,6 +354,13 @@ def collect(pao, fetcher=None, browser_mode=False):
         home_url = pao.website or (explicit[0][1] if explicit else "")
         try:
             home = fetcher(home_url)
+        except RobotsDisallowed as e:
+            if have_feed:
+                res.items = list(found.values())
+                res.message = "; ".join(notes + [f"{e}; pages not read"])
+                return res
+            res.ok, res.needs_browser, res.message = False, False, str(e)
+            return res
         except Exception as e:  # noqa: BLE001  (timeouts, refused connections)
             if have_feed:
                 res.items = list(found.values())
@@ -368,7 +375,7 @@ def collect(pao, fetcher=None, browser_mode=False):
                 res.message = "; ".join(notes + [f"homepage error {home.status}, publications/events not checked"])
                 return res
             res.ok = False
-            res.needs_browser = not browser_mode and (home.status in BLOCKED_STATUSES)
+            res.needs_browser = BROWSER_AFTER_BLOCK and not browser_mode and (home.status in BLOCKED_STATUSES)
             res.message = (f"Blocks crawlers (error {home.status})" if home.status in BLOCKED_STATUSES
                            else f"Website returned error {home.status}")
             return res
@@ -414,6 +421,8 @@ def collect(pao, fetcher=None, browser_mode=False):
                                  else f"skipped a dead link ({r.status})")
                     continue
                 fetched.append((r.url, r.text, kind))
+            except RobotsDisallowed:
+                notes.append(f"{kind} page left unread (robots.txt asks readers not to): {page_url}")
             except Exception as e:  # noqa: BLE001
                 notes.append(f"{kind} page failed ({type(e).__name__}): {page_url}")
         if not have_feed:

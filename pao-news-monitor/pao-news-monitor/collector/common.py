@@ -2,7 +2,11 @@
 import csv
 import hashlib
 import logging
+import os
 import re
+import threading
+import time
+import urllib.robotparser
 import warnings
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -16,10 +20,17 @@ log = logging.getLogger("collector")
 ROOT = Path(__file__).resolve().parent.parent
 PAO_FILE = ROOT / "config" / "paos.csv"
 
+# For the footer of the recap email (privacy link and contact). The web address is set as the GitHub variable SITE_URL.
+CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "").strip() or "events@capa-apac.org"
+SITE_URL = os.environ.get("SITE_URL", "").strip().rstrip("/")
+# Sites that answer a plain download with an error (401/403/406/429/503) are tried again in a real browser.
+# BROWSER_AFTER_BLOCK=0 switches that off.
+BROWSER_AFTER_BLOCK = os.environ.get("BROWSER_AFTER_BLOCK", "1").strip().lower() not in ("0", "false", "no")
 USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36"
 )
+ROBOTS_AGENT = "*"      # robots.txt rules for every reader are followed
 BROWSER_HEADERS = {
     "User-Agent": USER_AGENT,
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
@@ -118,9 +129,90 @@ def _get(url, **kw):
             return FetchResult(session().get(url, timeout=TIMEOUT, verify=False, **kw), insecure=True)
 
 
-def fetch(url, **kw):
+# ---------- good manners: robots.txt and a pause between requests to the same site ----------
+
+class RobotsDisallowed(Exception):
+    """The site's robots.txt asks automated readers to stay away from this address."""
+
+
+_robots, _robots_lock = {}, threading.Lock()
+MAX_CRAWL_DELAY = 10.0       # seconds; a site asking for more is simply read more slowly than that
+MIN_GAP = 1.0                # seconds between two requests to the same site
+
+
+def _robots_for(origin):
+    """The parsed robots.txt of a site, fetched once per run. Rules follow RFC 9309: a missing file (4xx) means
+    everything is allowed; a server error (5xx) means we stay away for this run; if the site cannot be reached at all
+    the page request would fail too, so nothing is held back here."""
+    with _robots_lock:
+        if origin in _robots:
+            return _robots[origin]
+    rp = urllib.robotparser.RobotFileParser()
+    try:
+        r = requests.get(origin + "/robots.txt", headers={"User-Agent": USER_AGENT}, timeout=10)
+        if r.status_code == 200:
+            rp.parse(r.text.splitlines())
+            rp.modified()
+        elif r.status_code >= 500:
+            rp.disallow_all = True
+        else:
+            rp.allow_all = True
+    except requests.exceptions.RequestException:
+        rp.allow_all = True
+    with _robots_lock:
+        _robots[origin] = rp
+    return rp
+
+
+def robots_allows(url):
+    p = urlsplit(url)
+    if p.scheme not in ("http", "https") or not p.netloc:
+        return True
+    return _robots_for(f"{p.scheme}://{p.netloc}").can_fetch(ROBOTS_AGENT, url)
+
+
+def robots_delay(url):
+    p = urlsplit(url)
+    if p.scheme not in ("http", "https") or not p.netloc:
+        return 0.0
+    d = _robots_for(f"{p.scheme}://{p.netloc}").crawl_delay(ROBOTS_AGENT)
+    return min(float(d), MAX_CRAWL_DELAY) if d else 0.0
+
+
+def refuse_if_disallowed(url):
+    if not robots_allows(url):
+        raise RobotsDisallowed(f"{urlsplit(url).netloc} asks automated readers not to read this page (robots.txt); respected")
+
+
+_gate, _gate_lock = {}, threading.Lock()
+
+
+def wait_turn(url):
+    """Space out requests to the same site (at least MIN_GAP seconds, or the site's own Crawl-delay)."""
+    host = urlsplit(url).netloc.lower()
+    gap = max(MIN_GAP, robots_delay(url))
+    while True:
+        with _gate_lock:
+            now = time.monotonic()
+            ready_at = _gate.get(host, 0.0)
+            if now >= ready_at:
+                _gate[host] = now + gap
+                return
+            pause = ready_at - now
+        time.sleep(pause)
+
+
+def fetch_feed(url, **kw):
+    """A news feed or search feed (RSS) is published for programs to read, so robots.txt is not asked."""
+    return fetch(url, robots=False, **kw)
+
+
+def fetch(url, robots=True, **kw):
     """Like _get, but for old http:// addresses try https:// first -
-    many sites no longer answer on plain http."""
+    many sites no longer answer on plain http. robots=False is only for feeds and APIs a site offers to programs."""
+    if robots:
+        refuse_if_disallowed(url)
+    wait_turn(url)
     if url.startswith("http://"):
         try:
             r = _get("https://" + url[7:], timeout=15, **kw)

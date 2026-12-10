@@ -7,7 +7,10 @@
   if (!A) return;
   const $ = (s, el = document) => el.querySelector(s);
   const esc = A.esc;
-  const XLSX_JS = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+  // Excel reader. Preferred: a current SheetJS file kept on this site (web/vendor/xlsx.full.min.js, see the README).
+  // Until that file is added, the old copy from cdnjs is used (0.18.5 has known weaknesses with crafted files).
+  const XLSX_LOCAL = "vendor/xlsx.full.min.js";
+  const XLSX_CDN = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
   const GROUPS = ["Member", "Associate", "Affiliate", "Stakeholder", "Regional network"];
   const CSV_COLS = ["id", "group", "jurisdiction", "name", "abbr", "website", "news_url", "feed_url", "search_terms",
     "news_locale", "link_selector", "active", "notes", "facebook", "leadership_url", "contact_url"];
@@ -25,6 +28,10 @@
       s.src = src; s.onload = ok; s.onerror = () => fail(new Error("Could not load " + src));
       document.head.appendChild(s);
     });
+  }
+  async function loadXlsx() {
+    try { await loadScript(XLSX_LOCAL); } catch (e) { /* not added yet */ }
+    if (!window.XLSX) await loadScript(XLSX_CDN);
   }
   const friendly = (e) => {
     const m = e?.message || String(e);
@@ -515,7 +522,7 @@
   }
 
   async function readFile(file) {
-    await loadScript(XLSX_JS);
+    await loadXlsx();
     const wb = window.XLSX.read(await file.arrayBuffer(), { cellDates: true });
     const sheet = wb.Sheets[wb.SheetNames[0]];
     return window.XLSX.utils.sheet_to_json(sheet, { defval: "", raw: true });

@@ -29,7 +29,7 @@
       <input id="login-password2" class="pw2" type="password" autocomplete="new-password" minlength="8" hidden>
       <button type="submit" class="btn primary" id="login-submit">Sign in</button>
       <p id="login-msg" class="login-msg" role="status"></p>
-      <p class="muted small" style="margin:.75rem 0 0">Signing in means you agree to the <a href="terms.html" target="_blank" rel="noopener">terms of use</a> and the <a href="privacy.html" target="_blank" rel="noopener">privacy page</a>. You will be asked to confirm the first time.</p>
+      <p class="muted small" style="margin:.75rem 0 0">Signing in means you agree to the <a href="terms.html" target="_blank" rel="noopener">terms of use</a> and the <a href="privacy.html" target="_blank" rel="noopener">privacy notice</a>. You will be asked to confirm the first time.</p>
     </form>
   </div>
 
@@ -37,7 +37,7 @@
     <form id="terms-form" class="login-card" aria-labelledby="terms-title">
       <h1 id="terms-title">Before you start</h1>
       <p>The PAO News Monitor is for CAPA staff. It has no advertising and no analytics or tracking cookies, and your information is never sold. It keeps only what it needs to run: your work email, what you do in the tool, and the recap mailing list.</p>
-      <label class="terms-check"><input type="checkbox" id="terms-agree"> <span>I have read and agree to the <a href="terms.html" target="_blank" rel="noopener">terms of use</a> and the <a href="privacy.html" target="_blank" rel="noopener">privacy page</a>.</span></label>
+      <label class="terms-check"><input type="checkbox" id="terms-agree"> <span>I have read and agree to the <a href="terms.html" target="_blank" rel="noopener">terms of use</a> and the <a href="privacy.html" target="_blank" rel="noopener">privacy notice</a>.</span></label>
       <button type="submit" class="btn primary" id="terms-go" disabled>Agree and continue</button>
       <button type="button" class="btn ghost" id="terms-out">I don't agree - sign out</button>
       <p id="terms-msg" class="login-msg" role="status"></p>
@@ -54,6 +54,27 @@
       <div class="dialog-actions">
         <button value="cancel" formnovalidate class="btn ghost" id="pw-cancel">Later</button>
         <button value="save" class="btn primary">Save password</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="fb-dialog">
+    <form method="dialog" id="fb-form" class="add-form">
+      <h2>Submit feedback</h2>
+      <p class="muted small">Goes to the tool's admins. Use it for ideas, problems, and privacy requests (to see, correct or delete information about you).</p>
+      <label>What is it about?
+        <select name="kind" required>
+          <option value="feedback">Feedback or an idea</option>
+          <option value="problem">Something isn't working</option>
+          <option value="privacy">Privacy request</option>
+          <option value="pao">A member organisation objects to being read</option>
+        </select>
+      </label>
+      <label>Message <textarea name="message" rows="6" required minlength="3" maxlength="4000"></textarea></label>
+      <p class="login-msg" id="fb-msg" role="status"></p>
+      <div class="dialog-actions">
+        <button value="cancel" formnovalidate class="btn ghost">Cancel</button>
+        <button value="send" class="btn primary" id="fb-send">Send</button>
       </div>
     </form>
   </dialog>
@@ -80,6 +101,7 @@
           <p id="user" class="profile-email muted small"></p>
           <button id="password-btn" class="menu-item" type="button" title="Set or change your password">Password</button>
           <button id="admin-btn" class="menu-item admin-only" type="button">Admin</button>
+          <button id="feedback-btn" class="menu-item" type="button" title="Give feedback, report a problem or make a privacy request">Submit feedback</button>
           <a class="menu-item" href="privacy.html" target="_blank" rel="noopener">Privacy</a>
           <a class="menu-item" href="terms.html" target="_blank" rel="noopener">Terms of use</a>
           <button id="signout" class="menu-item" type="button">Sign out</button>
@@ -407,6 +429,14 @@
         <p class="muted small">Changes are picked up by the next daily collection. Deactivated members are hidden and no longer collected; their past items are kept.</p>
         <div class="table-wrap"><table class="grid" id="members-table"></table></div>
       </div>
+      <div class="panel" id="panel-feedback" hidden>
+        <div class="admin-head">
+          <h3>Feedback and requests</h3>
+          <span class="muted small" id="fb-count"></span>
+        </div>
+        <p class="muted small">Sent from <b>Submit feedback</b> in the account menu. Reply by email to the sender. Privacy requests should be answered within 21 days, and an objection from a member organisation means deactivating it under Members (put the reason in its notes). Messages are deleted 12 months after you mark them done.</p>
+        <div class="table-wrap"><table class="grid" id="fb-table"></table></div>
+      </div>
       <div class="panel" id="panel-patch">
         <h3>Patch notes</h3>
         <p class="muted small">What changed on the tracker, newest first.</p>
@@ -718,6 +748,7 @@
   <script src="same-story.js"></script>
   <script src="app.js"></script>
   <script src="manage.js"></script>
+  <script src="feedback.js"></script>
   <script src="standards-logic.js"></script>
   <script src="brief-blocks.js"></script>
   <script src="brief-editor.js"></script>
