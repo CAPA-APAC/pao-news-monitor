@@ -24,7 +24,10 @@ given, what that section says). Do not add figures, counts, membership \
 numbers or background facts that no item supports (for example how many organisations a development affects, or what \
 a publication "usually" leads to). If you add general knowledge, put it under the heading "General background (not from \
 the items)". Use the dates shown in the item list; do not call an item "today" or "yesterday" unless its date says so. \
-Write plain text, lists and tables. Never write HTML tags such as <br>.`;
+Write plain text, lists and tables. Never write HTML tags such as <br>. \
+If several items are the same story (same headline or the same event reported more than once), treat them as ONE: \
+cite all their numbers together, for example [3, 7]. Never add a row, line or note about repeats or duplicates. \
+In a table every row fills every column; put any remark in a sentence below the table, never in a one-cell row.`;
 
 // "Who is collaborating?" got a table with one row per item, most saying "No external partner named". Only genuine
 // interactions belong in the answer; an item that shows none is left out, not listed as empty.

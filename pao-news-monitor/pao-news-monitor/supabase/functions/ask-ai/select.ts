@@ -12,10 +12,21 @@ export const norm = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "
 
 // Same story collected twice (two Google News searches, website + email...): keep one per PAO+headline,
 // preferring the copy staff reviewed.
+// Google News headlines end in the publisher ("Headline - Reuters"): the same story from two feeds differs only there.
+// Only a short, capitalised tail counts as a publisher, so "Budget 2026 - what accountants need to know" is left whole.
+export function storyKey(title: string): string {
+  const t = (title || "").trim();
+  const m = t.match(/^(.{12,}?)\s+[-–—|]\s+([^-–—|]{2,30})$/);
+  if (m) {
+    const words = m[2].trim().split(/\s+/);
+    if (words.length <= 3 && words.every((w) => /^[\p{Lu}\d]/u.test(w) || /^(of|the|and|&)$/i.test(w))) return norm(m[1]);
+  }
+  return norm(t);
+}
 export function dedupe(items: Item[]): Item[] {
   const best = new Map<string, Item>();
   for (const it of items) {
-    const key = `${it.pao_id}|${norm(it.title || "")}`;
+    const key = `${it.pao_id}|${storyKey(it.title || "")}`;
     const had = best.get(key);
     if (!had || (!had.relevance && it.relevance)) best.set(key, it);
   }

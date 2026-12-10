@@ -33,3 +33,29 @@ def test_collaboration_question_picks_real_interactions():
 def test_collaboration_rules_are_in_both_prompts():
     assert INDEX.count("COLLABORATION_QUESTION_RULES") == 3          # defined once, used for region and one PAO
     assert 'never write "no external partner named"' in INDEX
+
+
+DEDUPE = """
+import { dedupe, storyKey } from "%s";
+const mk = (id, title, pao = "x") => ({ id, pao_id: pao, title, source: "s" });
+const kept = dedupe([mk("1", "IPA warns of scams"), mk("2", "IPA warns of scams - Accountants Daily"), mk("3", "IPA warns of scams | The Australian"),
+  mk("4", "Budget 2026 - what accountants need to know"), mk("5", "Budget 2026 - what members should do"), mk("6", "IPA warns of scams", "other")]);
+console.log(JSON.stringify({ kept: kept.map((i) => i.id).sort(), key: storyKey("Breach hits HKICPA - Reuters") }));
+"""
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="node not installed")
+def test_same_headline_from_two_feeds_counts_once():
+    r = subprocess.run(["node", "--experimental-strip-types", "--no-warnings", "--input-type=module", "-e", DEDUPE % (FN / "select.ts")],
+                       capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stderr
+    out = json.loads(r.stdout.strip().splitlines()[-1])
+    # ids 1-3 are one story; 4 and 5 are different stories that only share a start; 6 is another organisation
+    assert len(out["kept"]) == 4 and "4" in out["kept"] and "5" in out["kept"] and "6" in out["kept"]
+    assert out["key"] == "breach hits hkicpa"
+
+
+def test_prompt_forbids_notes_about_repeats_and_one_cell_rows():
+    assert "Never add a row, line or note about repeats or duplicates" in INDEX
+    assert "never in a one-cell row" in INDEX
+    assert "ai-tnote" in (FN.parent.parent.parent / "web" / "ask-ai.js").read_text()
