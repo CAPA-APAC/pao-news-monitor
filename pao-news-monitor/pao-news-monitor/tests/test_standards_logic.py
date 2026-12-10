@@ -125,3 +125,11 @@ def test_a_crowd_takes_one_lane_on_the_calendar():
     lanes = run_js("const g = L.groupEvents(D.events, D.projects); console.log(JSON.stringify([L.layoutWeek(L.monthWeeks(2026, 11)[1], g).lanes, L.layoutWeek(L.monthWeeks(2026, 11)[1], D.events).lanes]))",
                    events=events, projects=projects)
     assert lanes == [1, 20]
+
+
+def test_a_busy_week_folds_its_extra_bars_into_one_line():
+    """Phone: 3 bars then "+N more this week", which opens the whole week's list (checked on screen in a browser)."""
+    from pathlib import Path
+    js = (Path(__file__).resolve().parent.parent / "web" / "standards.js").read_text()
+    assert 'phone() ? 3 : 5' in js and "std-week-more" in js and "weekList(b.dataset.week)" in js
+    assert "b.lane < cap" in js                                   # bars past the cap are not drawn, only counted
