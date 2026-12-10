@@ -94,7 +94,7 @@ def test_footer_link_is_clickable_and_escaped_when_the_site_address_is_known(mon
 
 
 def test_notice_gives_the_opt_out_and_says_nothing_untrue_about_the_reader():
-    assert "5 working days" in EN and "5 hari bekerja" in MS
+    assert "within 7 days" in EN and "dalam tempoh 7 hari" in MS
     for page in (EN, MS):
         low = page.lower()
         assert "about-reader" not in low and "capa-pao-news-monitor" not in low
