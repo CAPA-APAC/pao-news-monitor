@@ -20,10 +20,10 @@
   const canEdit = () => A.can("add_items");
   const safeUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : "");
   const MAX_PER_DAY = 3;
-  // A week shows at most this many bars (3 on a phone); the rest fold into one "+N more" line that opens the list.
+  // A week shows at most this many rows of bars (3 on a phone, 8 on a computer); the rest fold into one "+N more" line that opens the list.
   // Meetings of one setter on the same days are already one bar, but a week can still hold a dozen different dates.
   const phone = () => window.matchMedia && window.matchMedia("(max-width: 640px)").matches;
-  const maxLanes = () => (phone() ? 3 : 5);
+  const maxLanes = () => (phone() ? 3 : 8);
 
   // a small icon per kind of date, so the kind never depends on colour alone (24x24, drawn with strokes)
   const ICON = {
@@ -128,16 +128,28 @@
     $("#std-month").textContent = L.monthTitle(y, m);
     const head = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => `<span class="std-wd">${d}</span>`).join("");
     const weeks = L.monthWeeks(y, m).map((days) => {
-      const w = L.layoutWeek(days, evs);
-      const cap = maxLanes(), folded = w.lanes > cap, shown = Math.min(w.lanes, cap);
-      const hidden = w.bars.filter((b) => b.lane >= cap);
+      const cap = maxLanes();
+      let w = L.layoutWeek(days, evs), hidden = [];
+      if (w.lanes > cap) {
+        // Too many bars: the ones that fold away are the long background periods (a comment period running in from an earlier
+        // week or on to a later one) before this week's own dates, so a meeting never ends up alone while an ED stays on show.
+        const rank = (b) => (b.fromPrev && b.toNext ? 2 : b.fromPrev || b.toNext ? 1 : 0);
+        const keep = [];
+        for (const b of w.bars.slice().sort((a, c) => rank(a) - rank(c) || a.lane - c.lane)) {
+          if (L.layoutWeek(days, [...keep, b.ev]).lanes <= cap) keep.push(b.ev);
+          else hidden.push(b);
+        }
+        const gone = new Set(hidden.map((b) => b.ev));
+        w = L.layoutWeek(days, evs.filter((e) => !gone.has(e)));
+      }
+      const folded = hidden.length > 0, shown = w.lanes;
       const rows = `auto ${"22px ".repeat(shown)}${folded ? "22px " : ""}minmax(44px, auto)`;
       const bg = days.map((d) => `<span class="std-cell${d === t ? " today" : ""}${Number(d.slice(5, 7)) - 1 !== m ? " out" : ""}"></span>`).join("");
       const nums = days.map((d, i) => {
         const n = all.filter((e) => e.start_date <= d && L.endOf(e) >= d).length;
         return `<button type="button" class="std-daynum${d === t ? " today" : ""}${Number(d.slice(5, 7)) - 1 !== m ? " out" : ""}" data-day="${d}" style="grid-column:${i + 1};grid-row:1" aria-label="${esc(L.fmtDay(d))}, ${n} date${n === 1 ? "" : "s"}">${Number(d.slice(8))}${d.endsWith("-01") ? ` <span class="std-mon">${L.fmtDay(d, false).split(" ")[1]}</span>` : ""}</button>`;
       }).join("");
-      const bars = w.bars.filter((b) => b.lane < cap).map((b) => {
+      const bars = w.bars.map((b) => {
         const p = projectOf(b.ev.project_id);
         return chip(b.ev, `bar${b.fromPrev ? " from-prev" : ""}${b.toNext ? " to-next" : ""}${b.ev.grouped ? " crowd" : ""}`, `grid-column:${b.col + 1} / span ${b.span};grid-row:${2 + b.lane}`,
           b.ev.grouped ? crowdText(b.ev) : `${abbr(p?.pao_id)} · ${p?.title || ""} · ${L.typeOf(b.ev.type).short}`);

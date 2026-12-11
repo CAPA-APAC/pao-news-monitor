@@ -131,5 +131,5 @@ def test_a_busy_week_folds_its_extra_bars_into_one_line():
     """Phone: 3 bars then "+N more this week", which opens the whole week's list (checked on screen in a browser)."""
     from pathlib import Path
     js = (Path(__file__).resolve().parent.parent / "web" / "standards.js").read_text()
-    assert 'phone() ? 3 : 5' in js and "std-week-more" in js and "weekList(b.dataset.week)" in js
-    assert "b.lane < cap" in js                                   # bars past the cap are not drawn, only counted
+    assert 'phone() ? 3 : 8' in js and "std-week-more" in js and "weekList(b.dataset.week)" in js
+    assert "rank(a) - rank(c)" in js                         # long background periods fold before this week's own dates
