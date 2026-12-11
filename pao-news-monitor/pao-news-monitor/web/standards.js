@@ -154,16 +154,31 @@
         return chip(b.ev, `bar${b.fromPrev ? " from-prev" : ""}${b.toNext ? " to-next" : ""}${b.ev.grouped ? " crowd" : ""}`, `grid-column:${b.col + 1} / span ${b.span};grid-row:${2 + b.lane}`,
           b.ev.grouped ? crowdText(b.ev) : `${abbr(p?.pao_id)} · ${p?.title || ""} · ${L.typeOf(b.ev.type).short}`);
       }).join("");
-      const points = w.points.map((list, i) => {
+      // A single-day date goes up into a free spot of the bar rows (the empty stretch before or after a bar) when there is one,
+      // so it sits beside the bars it belongs with instead of alone in the strip underneath.
+      const used = Array.from({ length: shown }, () => new Set());
+      for (const b of w.bars) for (let c = b.col; c < b.col + b.span; c++) used[b.lane].add(c);
+      const lifted = [];
+      const left = w.points.map((list, i) => {
+        const rest = [];
+        for (const ev of list) {
+          const lane = used.findIndex((u) => !u.has(i));
+          if (lane < 0) { rest.push(ev); continue; }
+          used[lane].add(i);
+          lifted.push({ ev, i, lane });
+        }
+        return rest;
+      });
+      const label = (ev) => { const p = projectOf(ev.project_id); return ev.grouped ? crowdText(ev) : `${abbr(p?.pao_id)} · ${ev.title || L.typeOf(ev.type).short}`; };
+      const upPts = lifted.map(({ ev, i, lane }) => chip(ev, `pt up${ev.grouped ? " crowd" : ""}`, `grid-column:${i + 1};grid-row:${2 + lane}`, label(ev))).join("");
+      const points = left.map((list, i) => {
         if (!list.length) return "";
         const more = list.length - MAX_PER_DAY;
-        return `<div class="std-points" style="grid-column:${i + 1};grid-row:${2 + shown + (folded ? 1 : 0)}">${list.slice(0, MAX_PER_DAY).map((ev) => {
-          const p = projectOf(ev.project_id);
-          return chip(ev, `pt${ev.grouped ? " crowd" : ""}`, "", ev.grouped ? crowdText(ev) : `${abbr(p?.pao_id)} · ${ev.title || L.typeOf(ev.type).short}`);
-        }).join("")}${more > 0 ? `<button type="button" class="std-more" data-day="${days[i]}">+${more} more</button>` : ""}</div>`;
+        return `<div class="std-points" style="grid-column:${i + 1};grid-row:${2 + shown + (folded ? 1 : 0)}">${list.slice(0, MAX_PER_DAY).map((ev) =>
+          chip(ev, `pt${ev.grouped ? " crowd" : ""}`, "", label(ev))).join("")}${more > 0 ? `<button type="button" class="std-more" data-day="${days[i]}">+${more} more</button>` : ""}</div>`;
       }).join("");
       const foldRow = folded ? `<button type="button" class="std-more std-week-more" data-week="${days[0]}" style="grid-column:1 / span 7;grid-row:${2 + shown}">+${hidden.length} more date${hidden.length === 1 ? "" : "s"} this week</button>` : "";
-      return `<div class="std-week" style="grid-template-rows:${rows}"><div class="std-week-bg" aria-hidden="true">${bg}</div>${nums}${bars}${foldRow}${points}</div>`;
+      return `<div class="std-week" style="grid-template-rows:${rows}"><div class="std-week-bg" aria-hidden="true">${bg}</div>${nums}${bars}${upPts}${foldRow}${points}</div>`;
     }).join("");
     $("#std-cal").innerHTML = `<div class="std-cal"><div class="std-weekdays">${head}</div>${weeks}</div>`;
 
