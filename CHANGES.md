@@ -2,8 +2,9 @@
 
 Plain-language log of what changed and why, for anyone who isn't reading the code. One entry per fix or feature, newest first. See the User Guide for how to use each thing; see `_bmad-output/.../addendum.md` for technical detail.
 
-## 2026-12-11 — Projects calendar: the "+N more dates" line is a small pill
-- The "+N more dates this week" line was a full-width grey bar that cut the day lines and the highlighted "today" column in two. It is now a small pill at the left of the week, so the grid stays whole.
+## 2026-12-11 — Projects calendar: the "+N more" fold hides background periods first
+- The "+N more dates this week" line was a full-width grey bar that cut the day lines and the highlighted "today" column in two. It is now a small pill at the left of the week.
+- On a computer a week now folds only after 8 rows of bars (it was 5), so a normal week such as the IASB, IAASB, IESBA and IPSASB board-meeting week shows everything. When a week does fold (3 rows on a phone), the long background periods (a comment period running in from an earlier week or on to a later one) fold first and that week's own dates stay on show. Before, a meeting could be folded away while an exposure draft stayed, leaving a related item alone in the week.
 
 ## 2026-12-11 — Projects: news alerts now add the comment deadline from the page they link to
 - The IFRS Foundation news alert of 10 Dec ("IASB proposes amendments to IFRS 18") is only a headline and a link, so the Projects scan found no dates and added nothing. The comment deadline is on the page behind the link.
