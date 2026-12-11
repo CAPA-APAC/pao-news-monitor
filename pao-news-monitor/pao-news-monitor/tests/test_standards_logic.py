@@ -133,3 +133,9 @@ def test_a_busy_week_folds_its_extra_bars_into_one_line():
     js = (Path(__file__).resolve().parent.parent / "web" / "standards.js").read_text()
     assert 'phone() ? 3 : 8' in js and "std-week-more" in js and "weekList(b.dataset.week)" in js
     assert "rank(a) - rank(c)" in js                         # long background periods fold before this week's own dates
+
+
+def test_single_day_dates_move_up_beside_the_bars():
+    from pathlib import Path
+    js = (Path(__file__).resolve().parent.parent / "web" / "standards.js").read_text()
+    assert "const lifted = []" in js and "${upPts}" in js        # a free spot in a bar row is used before the strip underneath

@@ -1198,3 +1198,5 @@ kbd { font: inherit; font-size: 12px; padding: 1px 6px; border: 1px solid var(--
 /* the fold line is text only: a full-width filled bar cut the day lines and the "today" column in two */
 .std-week-more { z-index: 1; justify-self: start; align-self: center; width: auto; padding: 1px 9px; min-height: 0; margin: 0 4px; font-size: 12.5px; font-weight: 600; color: var(--ink-2); background: color-mix(in srgb, var(--surface-2) 85%, transparent); border: 1px solid var(--line-soft); border-radius: 999px; }
 .std-week-more:hover { color: var(--ink); text-decoration: none; border-color: var(--ink-2); }
+
+.std-ev.pt.up { margin: 0 3px; z-index: 2; }
