@@ -2,6 +2,10 @@
 
 Plain-language log of what changed and why, for anyone who isn't reading the code. One entry per fix or feature, newest first. See the User Guide for how to use each thing; see `_bmad-output/.../addendum.md` for technical detail.
 
+## 2026-12-12 — Collect news runs once a day, not twice
+- Collect news was started twice a day: by Supabase at 05:37 Malaysia time (the one that works well) and again by GitHub's own timer, which runs hours late (the 19:28 run on the Actions page). GitHub's timer is removed from `collect.yml`. Supabase's 05:37 job and the "Run workflow" / Collect now buttons are unchanged.
+- If a morning run is ever missing, Supabase's job has stopped (usually an expired `gh_dispatch_token`): start Collect news from the Actions tab, then renew the token.
+
 ## 2026-12-11 — Projects calendar: the "+N more" fold hides background periods first
 - The "+N more dates this week" line was a full-width grey bar that cut the day lines and the highlighted "today" column in two. It is now a small pill at the left of the week.
 - On a computer a week now folds only after 8 rows of bars (it was 5), so a normal week such as the IASB, IAASB, IESBA and IPSASB board-meeting week shows everything. When a week does fold (3 rows on a phone), the long background periods (a comment period running in from an earlier week or on to a later one) fold first and that week's own dates stay on show. Before, a meeting could be folded away while an exposure draft stayed, leaving a related item alone in the week.

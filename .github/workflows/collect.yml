@@ -1,9 +1,10 @@
 name: Collect news
 
 on:
-  schedule:
-    - cron: "37 21 * * *"   # every day at 05:37 Malaysia time (21:37 UTC)
-  workflow_dispatch:         # "Run workflow" button on the Actions tab
+  # No schedule here on purpose. Supabase starts this every day at 05:37 Malaysia time (pg_cron job "pao-collect",
+  # supabase/update-27.sql). GitHub's own timer started it a second time, hours late, so it was removed.
+  # If Supabase's job ever stops (expired token), start it from the Actions tab "Run workflow" button.
+  workflow_dispatch:         # "Run workflow" button on the Actions tab, and the Supabase job
     inputs:
       only:
         description: "Only these PAO ids, comma-separated (blank = all). e.g. icai,picpa"
