@@ -1171,7 +1171,11 @@ kbd { font: inherit; font-size: 12px; padding: 1px 6px; border: 1px solid var(--
 .ai-rel.none-yet::before { display: none; }
 
 /* Select mode: tick several articles, then rate or remove them together */
-.grp-all { display: inline-flex; gap: 2px; margin-right: 4px; }
+.grp-toggle { display: inline-flex; align-items: center; gap: 6px; }
+.grp-toggle .gt-down { display: none; }
+.grp-toggle.is-expand .gt-up { display: none; }
+.grp-toggle.is-expand .gt-down { display: inline; }
+.aa-n::before { content: "("; } .aa-n::after { content: ")"; }
 .sel-toggle { display: inline-flex; align-items: center; gap: 6px; }
 .sel-toggle.on { border-color: var(--action); color: var(--action); }
 .art-pick { display: grid; place-items: center; min-height: 44px; padding-right: 14px; cursor: pointer; }
@@ -1200,3 +1204,45 @@ kbd { font: inherit; font-size: 12px; padding: 1px 6px; border: 1px solid var(--
 .std-week-more:hover { color: var(--ink); text-decoration: none; border-color: var(--ink-2); }
 
 .std-ev.pt.up { margin: 0 3px; z-index: 2; }
+
+/* ================= Phone fit: nothing sticks out past the screen =================
+   News: the top bar keeps search, Filters and More; Translate and Update live inside More.
+   The row under the tabs shows icon-only buttons (expand/collapse, select, accept all). */
+.more-panel .mi-phone { display: none; }
+.more-panel .mi-phone[aria-checked="true"]::after { content: "✓"; float: right; margin-left: 12px; font-weight: 700; color: var(--accent); }
+.std-select { min-width: 0; max-width: 100%; }
+.std-select select { min-width: 0; max-width: 100%; }
+.std-actions { flex-wrap: wrap; justify-content: flex-end; min-width: 0; }
+.std-up-main { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  /* News top bar: 3 icon buttons + the title */
+  .nh-actions > #translate-all, .nh-actions > #run-news { display: none; }
+  .more-panel .mi-phone { display: block; }
+  .more-panel .mi-update { display: none; }
+  #run-news:not([hidden]) ~ #more-menu .mi-update { display: block; }
+  .nh-actions .icon-btn, .nh-actions .search, .filter-btn { min-width: 40px; min-height: 40px; }
+  .nh-actions > .btn, .nh-actions .more > summary { min-height: 40px; }
+  .nh-actions .search { height: 40px; }
+  .more-panel { min-width: min(260px, calc(100vw - 24px)); }
+  .more-panel .menu-item { min-height: 44px; display: flex; align-items: center; }
+  .more-panel .mi-phone[aria-checked="true"]::after { margin-left: auto; padding-left: 12px; }
+  /* the row under the tabs: icon-only, but each keeps its name for screen readers */
+  .bar-right .gt-text, .bar-right .sel-text, .bar-right .aa-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .bar-right .btn.small { min-width: 40px; min-height: 40px; padding: 0 10px; justify-content: center; }
+  .bar-right .accept-all .aa-n::before, .bar-right .accept-all .aa-n::after { content: none; }
+  .bar-right .accept-all .aa-n { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .bar-right { gap: 4px; }
+  /* Projects and Events: long labels wrap inside their card instead of pushing it wider */
+  .std-filter-row > .std-select { flex: 1 1 100%; }
+  .std-filter-row .std-select select { flex: 1 1 auto; width: 100%; }
+  .std-up { grid-template-columns: auto minmax(0, 1fr); }
+  .std-up-when { white-space: normal; }
+  .std-up-when .chip { display: inline-block; margin-top: 2px; }
+  .std-note { overflow-wrap: anywhere; }
+  .nav-tab { padding-left: 9px; padding-right: 9px; }
+}
+@media (max-width: 640px) {
+  /* bar items are plain icons like a system toolbar; Select shows its on-state with a tint */
+  .bar-right .btn.small:not(.accept-all) { border-color: transparent; background: none; box-shadow: none; }
+  .bar-right .sel-toggle.on { background: color-mix(in srgb, var(--action) 12%, transparent); border-color: var(--action); }
+}

@@ -1,6 +1,10 @@
 [
  {
   "date": "2026-12-12",
+  "title": "Phone layout: nothing falls off the edge, and a tidier News top bar"
+ },
+ {
+  "date": "2026-12-12",
   "title": "Collect news runs once a day, not twice"
  },
  {
