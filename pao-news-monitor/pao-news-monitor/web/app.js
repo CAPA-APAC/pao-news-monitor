@@ -421,11 +421,25 @@
     renderCalendar();
     updateFilterBadge(f);
     syncTranslateBtn();
+    syncGrpToggle();
     if (state.translateAll) translateAllRun();
+  }
+
+  // the Expand / Collapse button shows what pressing it will do: arrow up = fold them all, arrow down = open them all
+  function syncGrpToggle() {
+    const b = $("[data-grp-toggle]");
+    if (!b) return;
+    const anyOpen = $$("details.grp").some((d) => d.open);
+    const label = anyOpen ? "Collapse all PAOs" : "Expand all PAOs";
+    b.classList.toggle("is-expand", !anyOpen);
+    b.setAttribute("aria-label", label); b.title = label;
+    b.querySelector(".gt-text").textContent = anyOpen ? "Collapse all" : "Expand all";
   }
 
   // ---- "translate all": every headline in the list shown in English ----
   function syncTranslateBtn() {
+    const mi = $("#mi-translate");
+    if (mi) { mi.setAttribute("aria-checked", state.translateAll ? "true" : "false"); mi.textContent = state.translateAll ? "Show original headlines" : "Translate headlines to English"; }
     const b = $("#translate-all");
     if (!b) return;
     b.setAttribute("aria-pressed", state.translateAll ? "true" : "false");
@@ -604,7 +618,7 @@
           const on = f.status === val || (val === "hide_not" && f.status === "all");
           return `<button type="button" data-seg="${val}" aria-pressed="${on}">${label} <span class="tab-n">${tot[key]}</span></button>`;
         }).join("")}</div>
-        <div class="bar-right">${!sel && withNews > 1 ? `<span class="grp-all" role="group" aria-label="PAO groups"><button type="button" class="btn small ghost" data-grp-all="open">Expand all</button><button type="button" class="btn small ghost" data-grp-all="close">Collapse all</button></span>` : ""}${canSelect ? `<button type="button" class="btn small sel-toggle${state.selMode ? " on" : ""}" data-select-mode aria-pressed="${state.selMode}" title="Tick several articles to rate or remove them together"><svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="m8 12.2l3 3 5.5-5.7"/></svg><span>Select</span></button>` : ""}${can("tag_items") && !removedView && !selecting() && pool.some(suggested) ? `<button type="button" class="btn small accept-all" data-accept-all title="Accept the AI's suggestion on every article below that still needs review"><svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 12.5 4.5 4.5L16 7.5M11 15.5l1.5 1.5L21.5 7.5"/></svg><span>Accept all (${pool.filter(suggested).length})</span></button>` : ""}
+        <div class="bar-right">${!sel && withNews > 1 ? `<button type="button" class="btn small ghost grp-toggle" data-grp-toggle aria-label="Collapse all PAOs" title="Collapse all PAOs"><svg class="gt-up" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg><svg class="gt-down" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg><span class="gt-text">Collapse all</span></button>` : ""}${canSelect ? `<button type="button" class="btn small sel-toggle${state.selMode ? " on" : ""}" data-select-mode aria-pressed="${state.selMode}" title="Tick several articles to rate or remove them together"><svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="m8 12.2l3 3 5.5-5.7"/></svg><span class="sel-text">Select</span></button>` : ""}${can("tag_items") && !removedView && !selecting() && pool.some(suggested) ? `<button type="button" class="btn small accept-all" data-accept-all title="Accept the AI's suggestion on every article below that still needs review"><svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 12.5 4.5 4.5L16 7.5M11 15.5l1.5 1.5L21.5 7.5"/></svg><span class="aa-text">Accept all </span><span class="aa-n">${pool.filter(suggested).length}</span></button>` : ""}
         <label class="sort">Sort <select class="sort-pick" aria-label="Sort">${SORTS.map(([v, label]) => `<option value="${v}"${state.sort === v ? " selected" : ""}>${label}</option>`).join("")}</select></label></div></div>`;
     const empty = f.status === "unreviewed" ? "Everything here has been reviewed." : "Nothing found for these filters. Try a longer date range.";
     return `<section class="feed" aria-label="Articles">${head}${bar}
@@ -1070,7 +1084,7 @@
     $("#main").addEventListener("toggle", (e) => {
       const d = e.target;
       if (d.matches?.("details.fold")) { d.open ? state.openFolds.add(d.dataset.fold) : state.openFolds.delete(d.dataset.fold); return; }
-      if (d.matches?.("details.grp")) { d.open ? state.closedGrps.delete(d.dataset.grp) : state.closedGrps.add(d.dataset.grp); return; }
+      if (d.matches?.("details.grp")) { d.open ? state.closedGrps.delete(d.dataset.grp) : state.closedGrps.add(d.dataset.grp); syncGrpToggle(); return; }
       if (!d.matches?.("details.pao")) return;
       d.open ? state.open.add(d.dataset.pao) : state.open.delete(d.dataset.pao);
     }, true);
@@ -1158,6 +1172,9 @@
       if (!state.translateAll) showingOriginal.clear();
       render();
     });
+    // on a phone Translate and Update sit inside the More menu; these two items press the real buttons
+    $("#mi-translate").addEventListener("click", () => $("#translate-all").click());
+    $("#mi-update").addEventListener("click", () => $("#run-news").click());
     $("#filters-done").addEventListener("click", () => { setFilters(false); $("#filters-toggle").focus(); });
     document.addEventListener("click", (e) => { if (!$("#filters-more").hidden && !e.target.closest(".filters")) setFilters(false); });
     document.addEventListener("keydown", (e) => {
@@ -1173,11 +1190,10 @@
       if (src) { state.selPao = src.dataset.src; state.selItem = ""; return render(); }
       if (e.target.closest("[data-src-empty]")) { state.showEmpty = !state.showEmpty; return render(); }
       if (e.target.closest("a.art-title")) return;   // the headline is a real link to the original
-      const gAll = e.target.closest("[data-grp-all]");
-      if (gAll) {                      // open or fold every PAO in the list at once (the choice is remembered like a single click)
-        const open = gAll.dataset.grpAll === "open";
+      if (e.target.closest("[data-grp-toggle]")) {   // one button: fold every PAO if any is open, otherwise open them all (remembered like a single click)
+        const open = !$$("details.grp").some((d) => d.open);
         $$("details.grp").forEach((d) => { d.open = open; open ? state.closedGrps.delete(d.dataset.grp) : state.closedGrps.add(d.dataset.grp); });
-        return;
+        return syncGrpToggle();
       }
       if (e.target.closest("[data-select-mode]")) return toggleSelectMode();
       if (e.target.closest("[data-sel-all]")) { feedPoolIds.forEach((x) => state.picked.add(x)); return syncPicks(); }

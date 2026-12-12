@@ -2,6 +2,12 @@
 
 Plain-language log of what changed and why, for anyone who isn't reading the code. One entry per fix or feature, newest first. See the User Guide for how to use each thing; see `_bmad-output/.../addendum.md` for technical detail.
 
+## 2026-12-12 — Phone layout: nothing falls off the edge, and a tidier News top bar
+- Boxes that stuck out past the right edge on a phone now stay inside their card: the Standard drop-down on Projects (a long standard name no longer pushes it wider), and the Events list, where long titles, places and the "Dates to be confirmed" / "New dates suggested" labels now wrap. Checked on every tab at 390, 360 and 320 px wide.
+- News top bar on a phone: search, Filters and the three-dot menu. Translate and "Update news now" (admins) moved into the three-dot menu, so the bar has three buttons instead of five. On a computer nothing moves.
+- Expand all and Collapse all are now one button. The arrow shows what it will do: arrow up folds every PAO, arrow down opens them all, and it flips as soon as you open or close one yourself (it shows "fold" while any PAO is open). On a phone it is an icon beside Select and Accept all, which are icons too (with the number on Accept all); each keeps its name for screen readers.
+- The six section tabs now fit across a 390 px screen without sliding sideways.
+
 ## 2026-12-12 — Collect news runs once a day, not twice
 - Collect news was started twice a day: by Supabase at 05:37 Malaysia time (the one that works well) and again by GitHub's own timer, which runs hours late (the 19:28 run on the Actions page). GitHub's timer is removed from `collect.yml`. Supabase's 05:37 job and the "Run workflow" / Collect now buttons are unchanged.
 - If a morning run is ever missing, Supabase's job has stopped (usually an expired `gh_dispatch_token`): start Collect news from the Actions tab, then renew the token.
