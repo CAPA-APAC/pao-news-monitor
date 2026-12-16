@@ -645,6 +645,10 @@ dialog.zoom img { display: block; max-width: 100%; max-height: calc(100vh - 120p
 .usage-range { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; }
 .usage-range input { margin-left: 6px; }
 .usage-axis { display: flex; justify-content: space-between; margin-bottom: 14px; }
+.usage-fold { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 10px; }
+.usage-fold > summary { gap: 8px; }
+.usage-fold > summary h3 { font-size: 15px; }
+.usage-fold > .table-wrap { margin-top: 10px; }
 .usage-price-row { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 8px; }
 .usage-price-row input { width: 90px; margin-left: 6px; }
 .usage-note-warn { color: var(--amber, #b26a00); }
