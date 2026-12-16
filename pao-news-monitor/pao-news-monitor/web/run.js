@@ -56,7 +56,7 @@
   const clock = (iso) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
   // follow the newest run until it finishes. `startedAt` = when we pressed (so an older finished run isn't mistaken for it)
-  function watch(wf, startedAt) {
+  function watch(wf, startedAt, joined) {
     clearTimeout(watching[wf]);
     const t0 = Date.now();
     busy(wf, true);
@@ -65,7 +65,7 @@
       try { run = (await call({ action: "status" }))[wf]; } catch (e) { /* try again next tick */ }
       const fresh = run && (!startedAt || Date.parse(run.created_at) >= Date.parse(startedAt) - 60_000);
       if (!fresh) show(wf, "Starting… (waiting for GitHub)", "");
-      else if (run.status !== "completed") show(wf, `${JOBS[wf].name} running, started ${clock(run.created_at)}. This usually takes ${wf === "brief" ? "3–8" : "5–15"} minutes.`, "", run.url);
+      else if (run.status !== "completed") show(wf, `${JOBS[wf].name} running, started ${clock(run.created_at)}.${joined ? " One was already running, so a second was not started." : ""} This usually takes ${wf === "brief" ? "3–8" : "5–15"} minutes.`, "", run.url);
       else if (run.conclusion === "success") { show(wf, `${JOBS[wf].name} finished at ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.`, "ok"); busy(wf, false); JOBS[wf].after(); return; }
       else { show(wf, `${JOBS[wf].name} did not finish (${run.conclusion || run.status}).`, "bad", run.url); busy(wf, false); return; }
       if (Date.now() - t0 > GIVE_UP_MS) { show(wf, "Still not finished after 30 minutes - check the run on GitHub (Actions).", "bad"); busy(wf, false); return; }
@@ -82,7 +82,7 @@
       const r = await call({ action: "start", workflow: wf, ...extra });
       watch(wf, r.started_at);
     } catch (e) {
-      if (e.running) { watch(wf, null); return; }
+      if (e.running) { show(wf, `A ${JOBS[wf].name.toLowerCase()} is already running, so a second one was not started.`, ""); watch(wf, null, true); return; }
       busy(wf, false);
       show(wf, e.message, "bad");
     }

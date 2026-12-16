@@ -174,13 +174,17 @@ def test_the_recap_header_picture_has_no_reflection():
 def test_supabase_scheduler_starts_the_four_jobs_on_the_same_times_as_the_workflows():
     sql = (ROOT / "supabase" / "update-27.sql").read_text()
     wf = ROOT.parent.parent / ".github" / "workflows"
-    # Collect news has no GitHub timer any more (it started a second, hours-late run): Supabase's 05:37 job is the only one
+    # Collect news has no GitHub timer any more (it started a second, hours-late run): Supabase's 05:00 job is the only one
     collect = (wf / "collect.yml").read_text()
     assert "cron.schedule('pao-collect',  '37 21 * * *'" in sql.replace("'pao-collect', ", "'pao-collect',  ") or "cron.schedule('pao-collect'" in sql
     assert not re.search(r"^\s*schedule:", collect, re.M) and "workflow_dispatch:" in collect
-    for job, file in (("pao-brief", "brief.yml"), ("pao-events", "events.yml")):
-        cron = re.search(rf"cron\.schedule\('{job}',\s+'([^']+)'", sql).group(1)
-        assert f'cron: "{cron}"' in (wf / file).read_text()          # same minute and hour as GitHub's own timer
+    # Brief has no GitHub timer either (it would write the brief twice); update-31 sets both times: 05:00 and 12:00 Malaysia
+    brief = (wf / "brief.yml").read_text()
+    assert not re.search(r"^\s*schedule:", brief, re.M) and "workflow_dispatch:" in brief
+    sql31 = (ROOT / "supabase" / "update-31.sql").read_text()
+    assert "cron.schedule('pao-collect', '0 21 * * *'" in sql31 and "cron.schedule('pao-brief',   '0 4 * * *'" in sql31   # 05:00 and 12:00 MYT
+    cron = re.search(r"cron\.schedule\('pao-events',\s+'([^']+)'", sql).group(1)
+    assert f'cron: "{cron}"' in (wf / "events.yml").read_text()          # same minute and hour as GitHub's own timer
     assert "cron.schedule('pao-send'" in sql and "gh_dispatch_send_if_queued" in sql
     assert "vault.decrypted_secrets" in sql and "revoke all on function public.gh_dispatch(text) from public, anon, authenticated" in sql
     assert "ghp_" not in sql and "github_pat_" not in sql          # the token is never in the file

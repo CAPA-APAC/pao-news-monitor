@@ -36,16 +36,16 @@ def test_complete_settings_have_no_problems():
 
 # ---- schedule
 def test_daily_job_waits_for_its_time_then_runs_once():
-    job = lr.JOBS["brief"]                                        # 12:03
-    assert not lr.is_due(job, at(12, 2), None)
-    assert lr.is_due(job, at(12, 3), None)
-    assert not lr.is_due(job, at(15), at(12, 4))                  # already ran today
-    assert lr.is_due(job, at(12, 3, day=9), at(12, 4, day=8))     # next day
+    job = lr.JOBS["brief"]                                        # 12:00
+    assert not lr.is_due(job, at(11, 59), None)
+    assert lr.is_due(job, at(12, 0), None)
+    assert not lr.is_due(job, at(15), at(12, 1))                  # already ran today
+    assert lr.is_due(job, at(12, 0, day=9), at(12, 1, day=8))     # next day
 
 
 def test_daily_job_catches_up_after_the_pc_was_off():
-    job = lr.JOBS["collect"]                                      # 05:37
-    assert lr.is_due(job, at(9), at(5, 40, day=7))                # PC was off at 05:37, back at 09:00
+    job = lr.JOBS["collect"]                                      # 05:00
+    assert lr.is_due(job, at(9), at(5, 10, day=7))                # PC was off at 05:00, back at 09:00
 
 
 def test_morning_start_does_not_run_yesterdays_missed_slot_twice():
@@ -154,7 +154,7 @@ def test_commands_match_the_github_workflows():
     assert lr.JOBS["collect"].args == ("-m", "collector")
     assert lr.JOBS["brief"].args == ("-m", "collector.brief", "--days", "1")
     assert lr.JOBS["send"].args == ("-m", "collector.send_brief")
-    assert (lr.JOBS["collect"].at, lr.JOBS["brief"].at, lr.JOBS["send"].every) == ((5, 37), (12, 3), 600)
+    assert (lr.JOBS["collect"].at, lr.JOBS["brief"].at, lr.JOBS["send"].every) == ((5, 0), (12, 0), 600)
 
 
 # ---- command line

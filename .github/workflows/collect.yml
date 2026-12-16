@@ -1,7 +1,7 @@
 name: Collect news
 
 on:
-  # No schedule here on purpose. Supabase starts this every day at 05:37 Malaysia time (pg_cron job "pao-collect",
+  # No schedule here on purpose. Supabase starts this every day at 05:00 Malaysia time (pg_cron job "pao-collect",
   # supabase/update-27.sql). GitHub's own timer started it a second time, hours late, so it was removed.
   # If Supabase's job ever stops (expired token), start it from the Actions tab "Run workflow" button.
   workflow_dispatch:         # "Run workflow" button on the Actions tab, and the Supabase job

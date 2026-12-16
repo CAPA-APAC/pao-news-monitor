@@ -33,6 +33,10 @@
   })();
   const state = { paos: [], items: [], health: [], lastRun: null, user: null, loadedSince: undefined, role: "team", perms: [], open: new Set(),
     date: { preset: "30" }, cal: { month: null, pending: null, hover: null }, openFolds: new Set(), selPao: "", selItem: "", showEmpty: false, sort: "pao", closedGrps: new Set(), paoQ: "" };
+  // the columns people can change on an item (the version check and the live refresh look at these)
+  const TRACKED_COLS = "id,row_version,relevance,category,notes,title,kind,pao_id,reviewed_by,reviewed_at,removed_at,removed_by";
+  const TRACKED_LABEL = { relevance: "the rating", category: "the category", notes: "the note", title: "the title", kind: "the type", pao_id: "which PAO it is filed under" };
+  state.conflicts = {};   // item id -> what someone else changed and what you tried to save
   let db = null;
 
   // ---------- data layer ----------
@@ -115,7 +119,7 @@
       ]);
       for (const r of [paos, health, runs]) if (r.error) throw r.error;
       const BASE = "id,pao_id,source,title,url,published_at,snippet,source_name,language,is_baseline,first_seen_at,relevance,category,notes,reviewed_by,reviewed_at";
-      const tries = [BASE + ",kind,ai_summary,ai_themes,removed_at,removed_by,ai_relevance,ai_relevance_reason,original_title", BASE + ",kind,ai_summary,ai_themes,removed_at,removed_by,ai_relevance,ai_relevance_reason", BASE + ",kind,ai_summary,ai_themes,removed_at,removed_by", BASE + ",kind,ai_summary,ai_themes", BASE + ",kind", BASE];   // newer columns first; older databases fall back
+      const tries = [BASE + ",kind,ai_summary,ai_themes,removed_at,removed_by,ai_relevance,ai_relevance_reason,original_title,row_version,updated_at", BASE + ",kind,ai_summary,ai_themes,removed_at,removed_by,ai_relevance,ai_relevance_reason,original_title", BASE + ",kind,ai_summary,ai_themes,removed_at,removed_by,ai_relevance,ai_relevance_reason", BASE + ",kind,ai_summary,ai_themes,removed_at,removed_by", BASE + ",kind,ai_summary,ai_themes", BASE + ",kind", BASE];   // newer columns first; older databases fall back
       let cols = tries.shift();
       const items = [];
       for (let from = 0; ; from += 1000) {
@@ -150,10 +154,35 @@
       if (error) throw error;
       return data.content || "";
     },
-    async update(id, patch) {
-      if (DEMO) return;
-      const { error } = await db.from("items").update(patch).eq("id", id);
+    // `version` = the row_version this page last saw (supabase/update-30.sql). If someone saved first, no row matches and
+    // { conflict: true } comes back instead of silently overwriting them. Without the version (older database) it saves as before.
+    async update(id, patch, version) {
+      if (DEMO) return {};
+      let q = db.from("items").update(patch).eq("id", id);
+      if (version != null) q = q.eq("row_version", version);
+      const { data, error } = await q.select(version != null ? "row_version" : "id");
       if (error) throw error;
+      if (version != null && !(data || []).length) return { conflict: true };
+      return { row_version: data?.[0]?.row_version };
+    },
+    async current(id) {   // the saved row, to show what someone else changed
+      if (DEMO) return null;
+      const { data, error } = await db.from("items").select(TRACKED_COLS).eq("id", id).single();
+      if (error) throw error;
+      return data;
+    },
+    async history(id) {
+      if (DEMO) return { demo: true, rows: [] };
+      const { data, error } = await db.from("item_history").select("field,old_value,new_value,changed_by,changed_at")
+        .eq("item_id", id).order("changed_at", { ascending: false }).limit(30);
+      if (error) return { error: /item_history|schema cache|does not exist/i.test(error.message) ? "History needs a quick database update (supabase/update-30.sql) - ask your admin" : error.message };
+      return { rows: data };
+    },
+    async changedSince(iso) {   // items other people changed after `iso`
+      if (DEMO || !iso) return [];
+      const { data, error } = await db.from("items").select(TRACKED_COLS + ",updated_at").gt("updated_at", iso).order("updated_at").limit(500);
+      if (error) throw error;
+      return data;
     },
     async updateMany(ids, patch) {   // the same change to many items (chunked so the request stays small)
       if (DEMO) return;
@@ -519,7 +548,7 @@
           ${it.url ? `<a class="art-title" href="${esc(it.url)}" target="_blank" rel="noopener" title="Open the original article">${esc(shownTitle(it))}</a>` : `<span class="art-title">${esc(shownTitle(it))}</span>`}</div>
         <div class="art-side">${suggested(it) && can("tag_items") ? `<button type="button" class="art-accept" data-accept="${esc(it.id)}" data-fk="acc:${esc(it.id)}" title="Accept the AI's suggestion: ${esc(RELEVANCE_LABEL[ai])}" aria-label="Accept the AI's suggestion: ${esc(RELEVANCE_LABEL[ai])}"><svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Accept</span></button>` : ""}${pill}</div>
         <button type="button" class="art-chev" data-pick="${esc(it.id)}" tabindex="-1" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      </div>${open && !sel ? artBody(it, ro) : ""}</li>`;
+      </div>${conflictHtml(it)}${open && !sel ? artBody(it, ro) : ""}</li>`;
   }
 
   function artBody(it, ro) {
@@ -559,8 +588,10 @@
           ? `<button class="link small" type="button" data-remove="${esc(it.id)}" data-on="0" title="Put it back on the tracker">Restore</button><button class="link small danger" type="button" data-forever="${esc(it.id)}" title="Delete it for good - it won't come back">Delete for good</button><span class="muted small">removed ${ago(it.removed_at)}${it.removed_by ? ` by ${esc(it.removed_by.split("@")[0])}` : ""}</span>`
           : `<button class="link small danger" type="button" data-remove="${esc(it.id)}" data-on="1" title="Hide this item everywhere - restore it from Filters > Show: Removed">Remove</button>`) : ""}
         ${reviewed}
+        <button class="link small" type="button" data-history="${esc(it.id)}" title="Who changed what on this article">History</button>
         <button type="button" class="btn small art-done" data-pick="${esc(it.id)}">Done</button>
       </div>
+      <div class="item-hist small" hidden></div>
     </div>`;
   }
 
@@ -1027,7 +1058,12 @@
     Object.assign(patch, { reviewed_by: state.user?.email || null, reviewed_at: new Date().toISOString() });
     Object.assign(it, patch);
     let ok = true;
-    try { await api.update(id, patch); }
+    try {
+      const res = await api.update(id, patch, it.row_version ?? null);
+      if (res?.conflict) { ok = false; await showConflict(id, before, patch); }
+      else if (res?.row_version != null) it.row_version = res.row_version;
+      if (ok) delete state.conflicts[id];
+    }
     catch (e) {
       ok = false; Object.assign(it, before);
       const denied = /permission denied/i.test(e.message);
@@ -1041,6 +1077,86 @@
     const quiet = ok && Object.keys(patch).every((k) => ["category", "notes", "reviewed_by", "reviewed_at"].includes(k));
     if (!quiet) render();
     return ok;
+  }
+
+  // Someone saved this article after you opened it: nothing is overwritten. Their version is shown, with your
+  // change next to it, and you choose (supabase/update-30.sql keeps the version number).
+  async function showConflict(id, before, mine) {
+    const it = state.items.find((i) => i.id === id);
+    Object.assign(it, before);                       // back to what this page had
+    let cur = null;
+    try { cur = await api.current(id); } catch (e) { /* the note below still appears, just less specific */ }
+    const theirs = [];
+    if (cur) {
+      for (const f of Object.keys(TRACKED_LABEL)) if ((cur[f] ?? null) !== (before[f] ?? null)) theirs.push(f);
+      Object.assign(it, cur);                        // show their version
+    }
+    const wanted = Object.fromEntries(Object.keys(mine).filter((k) => k in TRACKED_LABEL).map((k) => [k, mine[k]]));
+    state.conflicts[id] = { by: cur?.reviewed_by || "", at: cur?.reviewed_at || "", theirs, mine: wanted };
+    toast("Someone changed this article a moment ago - see the note under it", true);
+  }
+  function conflictHtml(it) {
+    const c = state.conflicts[it.id];
+    if (!c) return "";
+    const who = c.by ? esc(cap(c.by.split("@")[0])) : "Someone";
+    const what = c.theirs.length ? c.theirs.map((f) => TRACKED_LABEL[f]).join(" and ") : "this article";
+    const val = (f, v) => f === "relevance" ? (RELEVANCE_LABEL[v] || "To review") : v ? `\u201c${esc(String(v).slice(0, 40))}\u201d` : "empty";
+    const mine = Object.entries(c.mine).map(([f, v]) => `${TRACKED_LABEL[f].replace(/^the /, "")}: ${val(f, v)}`).join("; ");
+    return `<div class="art-conflict" role="alert"><p>${who} changed ${esc(what)}${c.at ? " " + esc(ago(c.at)) : ""}, so your change was not saved${mine ? ` (${mine})` : ""}.</p>
+      <div class="art-conflict-btns"><button type="button" class="btn small" data-conflict="mine" data-id="${esc(it.id)}">Use mine</button>
+      <button type="button" class="btn ghost small" data-conflict="theirs" data-id="${esc(it.id)}">Keep theirs</button></div></div>`;
+  }
+
+  // History of one article: who changed what and when (names only, no roles)
+  const HIST_FIELD = { relevance: "Rating", category: "Category", notes: "Note", title: "Title", kind: "Type", pao_id: "Moved to", removed: "Removed", ai_relevance: "AI suggestion" };
+  function histVal(f, v) {
+    if (v == null || v === "") return "empty";
+    if (f === "relevance" || f === "ai_relevance") return RELEVANCE_LABEL[v] || v;
+    if (f === "removed") return v === "yes" ? "yes" : "no";
+    if (f === "pao_id") return paoById.get(v)?.abbr || v;
+    if (f === "kind") return KIND_LABEL[v] || v;
+    const t = String(v).replace(/\s+/g, " ");
+    return `\u201c${t.length > 50 ? t.slice(0, 50) + "…" : t}\u201d`;
+  }
+  const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+  const histName = (by) => by.includes("@") ? cap(by.split("@")[0]) : by === "system" ? "System" : `AI (${by})`;
+  async function toggleHistory(id) {
+    const box = $(`.art[data-id="${CSS.escape(id)}"] .item-hist`);
+    if (!box) return;
+    if (!box.hidden) { box.hidden = true; return; }
+    box.hidden = false; box.textContent = "Loading…";
+    const r = await api.history(id);
+    if (r.error) { box.textContent = r.error; return; }
+    if (r.demo) { box.textContent = "History needs the live database - it isn't kept in demo mode."; return; }
+    box.innerHTML = r.rows.length
+      ? `<ul>${r.rows.map((h) => `<li><b>${esc(histName(h.changed_by))}</b> · ${esc(HIST_FIELD[h.field] || h.field)}: ${esc(histVal(h.field, h.old_value))} → ${esc(histVal(h.field, h.new_value))} <span class="muted">${esc(ago(h.changed_at))}</span></li>`).join("")}</ul>`
+      : `<span class="muted">No changes recorded yet. Changes made before the history was switched on are not listed.</span>`;
+  }
+
+  // Live refresh: every 20 seconds, fetch what other people changed and show it. An article you are typing in is left alone
+  // until you are done, so the version check (not this refresh) decides if your save collides with theirs.
+  let pollSince = null, pollFailed = false, pendingRender = false, pollTimer = null;
+  function syncPollMark() {
+    pollSince = state.items.reduce((a, i) => (i.updated_at && i.updated_at > a ? i.updated_at : a), "") || null;
+    pollFailed = false;
+  }
+  const typing = () => /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "") && !!document.activeElement.closest("#main");
+  async function pollChanges() {
+    if (DEMO || pollFailed || document.hidden || !state.user || !pollSince) return;
+    let rows;
+    try { rows = await api.changedSince(pollSince); } catch (e) { pollFailed = true; return; }   // database not updated: stop quietly
+    if (!rows.length) { if (pendingRender && !typing()) { pendingRender = false; render(); } return; }
+    const focusId = document.activeElement?.closest?.(".art")?.dataset.id;
+    let changed = false, held = false;
+    for (const r of rows) {
+      const it = state.items.find((i) => i.id === r.id);
+      if (!it || (it.row_version ?? 0) >= r.row_version) continue;   // not loaded here, or it is our own save
+      if (r.id === focusId || editingTitle === r.id) { held = true; continue; }
+      Object.assign(it, r);
+      changed = true;
+    }
+    if (!held) pollSince = rows[rows.length - 1].updated_at;
+    if (changed) { if (typing()) pendingRender = true; else render(); }
   }
 
   async function saveTitle(id) {
@@ -1069,6 +1185,7 @@
     try {
       const data = await api.load(since);
       Object.assign(state, data, { loadedSince: since });
+      syncPollMark();
       renderHeader(); render();
     } catch (e) {
       $("#main").innerHTML = `<p class="error-box">Couldn't load data: ${esc(e.message)}</p>`;
@@ -1174,7 +1291,7 @@
     });
     // on a phone Translate and Update sit inside the More menu; these two items press the real buttons
     $("#mi-translate").addEventListener("click", () => $("#translate-all").click());
-    $("#mi-update").addEventListener("click", () => $("#run-news").click());
+    $("#mi-update").addEventListener("click", () => { const b = $("#run-news"); b.disabled ? toast("A news update is already running - see the note at the top of the page") : b.click(); });
     $("#filters-done").addEventListener("click", () => { setFilters(false); $("#filters-toggle").focus(); });
     document.addEventListener("click", (e) => { if (!$("#filters-more").hidden && !e.target.closest(".filters")) setFilters(false); });
     document.addEventListener("keydown", (e) => {
@@ -1190,6 +1307,15 @@
       if (src) { state.selPao = src.dataset.src; state.selItem = ""; return render(); }
       if (e.target.closest("[data-src-empty]")) { state.showEmpty = !state.showEmpty; return render(); }
       if (e.target.closest("a.art-title")) return;   // the headline is a real link to the original
+      const cf = e.target.closest("[data-conflict]");
+      if (cf) {                          // resolve an edit conflict: use my change after all, or keep what they saved
+        const c = state.conflicts[cf.dataset.id];
+        delete state.conflicts[cf.dataset.id];
+        if (cf.dataset.conflict === "mine" && c) save(cf.dataset.id, { ...c.mine }); else render();
+        return;
+      }
+      const hb = e.target.closest("[data-history]");
+      if (hb) { toggleHistory(hb.dataset.history); return; }
       if (e.target.closest("[data-grp-toggle]")) {   // one button: fold every PAO if any is open, otherwise open them all (remembered like a single click)
         const open = !$$("details.grp").some((d) => d.open);
         $$("details.grp").forEach((d) => { d.open = open; open ? state.closedGrps.delete(d.dataset.grp) : state.closedGrps.add(d.dataset.grp); });
@@ -1481,6 +1607,7 @@
     await api.loadRole();
     if (LINK.type === "invite" || LINK.type === "recovery") { openPassword(LINK.type); LINK.type = ""; }
     await reload();
+    if (!pollTimer) { pollTimer = setInterval(pollChanges, 20000); document.addEventListener("visibilitychange", () => { if (!document.hidden) pollChanges(); }); }
     state.openFromHash?.();
     // links from the other pages land on a view: index.html#brief, #ask, #status, #admin, #password
     const views = { "#brief": "#brief-btn", "#standards": "#standards-btn", "#events": "#events-btn", "#ask": "#ask-nav", "#status": "#status-btn", "#admin": "#admin-btn" };
