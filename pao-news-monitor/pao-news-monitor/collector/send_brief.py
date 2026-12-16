@@ -317,6 +317,64 @@ def send_pending(store, smtp_factory=None, env=None):
     return results
 
 
+FEEDBACK_TO = "events@capa-apac.org"
+FEEDBACK_KIND = {"feedback": "Feedback", "problem": "Something is wrong", "privacy": "Privacy or data request", "pao": "PAO or source request"}
+
+
+def feedback_message(row, sender, to):
+    kind = FEEDBACK_KIND.get(row.get("kind"), row.get("kind") or "Message")
+    first = re.sub(r"\s+", " ", row.get("message") or "").strip()
+    m = EmailMessage()
+    m["Subject"] = f"[PAO News Monitor] {kind}: {first[:60]}"
+    m["From"] = formataddr((SENDER_NAME, sender))
+    m["To"] = to
+    if row.get("email"):
+        m["Reply-To"] = row["email"]
+    m["Message-ID"] = make_msgid(domain=sender.split("@")[-1])
+    m["X-PAO-Monitor"] = "feedback"           # the inbox reader skips its own mail
+    m.set_content(f"From: {row.get('email') or 'unknown'}\nAbout: {kind}\nSent: {row.get('created_at') or ''}\n\n{row.get('message') or ''}\n\n"
+                  "-- Sent from the PAO News Monitor (Account menu > Submit feedback). Reply to answer the person directly.")
+    return m
+
+
+def send_feedback(store, smtp_factory=None, env=None):
+    """Email each new feedback message to events@. A failure leaves it unsent, to be tried again at the next check."""
+    env = env if env is not None else os.environ
+    if not hasattr(store, "feedback_to_email"):
+        return []
+    try:
+        pending = store.feedback_to_email()
+    except RuntimeError:        # update-29.sql not run yet
+        return []
+    if not pending:
+        return []
+    sender = env.get("GMAIL_ADDRESS", "").strip()
+    password = env.get("GMAIL_APP_PASSWORD", "").replace(" ", "").strip()
+    to = (env.get("FEEDBACK_TO") or FEEDBACK_TO).strip()
+    results = []
+    try:
+        if not (sender and password):
+            raise RuntimeError("GMAIL_ADDRESS / GMAIL_APP_PASSWORD secrets are not set")
+        factory = smtp_factory or (lambda: smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=60))
+        with factory() as smtp:
+            smtp.login(sender, password)
+            for row in pending:
+                try:
+                    smtp.send_message(feedback_message(row, sender, to), from_addr=sender, to_addrs=[to])
+                    store.update_feedback(row["id"], {"emailed_at": iso(now_utc()), "email_error": None})
+                    results.append((row["id"], True, "emailed"))
+                except Exception as e:  # noqa: BLE001
+                    msg = f"{type(e).__name__}: {e}"[:300]
+                    store.update_feedback(row["id"], {"email_error": msg})
+                    results.append((row["id"], False, msg))
+    except Exception as e:  # noqa: BLE001
+        msg = f"{type(e).__name__}: {e}"[:300]
+        for row in pending:
+            store.update_feedback(row["id"], {"email_error": msg})
+            results.append((row["id"], False, msg))
+    return results
+
+
 def cli():
     store = get_store(False)
     if not hasattr(store, "briefs_to_send"):
@@ -328,6 +386,8 @@ def cli():
         return
     for bid, ok, detail in send_pending(store):
         print(f"::{'notice' if ok else 'error'} title=Send brief::brief {bid}: {redact(detail)}")
+    for fid, ok, detail in send_feedback(store):
+        print(f"::{'notice' if ok else 'warning'} title=Feedback email::message {fid}: {redact(detail)}")
 
 
 if __name__ == "__main__":

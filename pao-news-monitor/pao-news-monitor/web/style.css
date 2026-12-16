@@ -1246,3 +1246,11 @@ kbd { font: inherit; font-size: 12px; padding: 1px 6px; border: 1px solid var(--
   .bar-right .btn.small:not(.accept-all) { border-color: transparent; background: none; box-shadow: none; }
   .bar-right .sel-toggle.on { background: color-mix(in srgb, var(--action) 12%, transparent); border-color: var(--action); }
 }
+
+/* ---- edit conflict note and article history (supabase/update-30.sql) ---- */
+.art-conflict { margin: 4px 0 6px; padding: 10px 12px; border: 1px solid var(--warn, #b45309); border-left-width: 4px; border-radius: 8px; background: color-mix(in srgb, var(--warn, #b45309) 9%, var(--surface, #fff)); }
+.art-conflict p { margin: 0 0 8px; font-size: .9rem; overflow-wrap: anywhere; }
+.art-conflict-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.item-hist { margin-top: 6px; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--muted-bg, #888) 10%, transparent); overflow-wrap: anywhere; }
+.item-hist ul { margin: 0; padding-left: 1.1rem; }
+.item-hist li { margin: 2px 0; }

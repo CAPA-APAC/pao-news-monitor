@@ -235,9 +235,11 @@
     shown = messages.length;
     const empty = now === "empty";
     thread.hidden = empty;
-    for (const el of [$("#ai-intro"), $("#ai-suggest")]) el.toggleAttribute("inert", !empty);
+    $("#ai-intro").toggleAttribute("inert", !empty);
     $("#ai-download").disabled = !messages.some((m) => m.role === "assistant");
-    $("#ai-new").disabled = !messages.length;
+    $("#ai-new").disabled = !messages.length || sending;      // while a question is running: no new question, no other PAO
+    $("#ai-pao-btn").disabled = sending;
+    $("#ai-suggest").toggleAttribute("inert", sending || !empty);
     $("#ai-note").textContent = threadId ? "Follow-up questions keep the context of this conversation." : "";
     input().placeholder = placeholderFor();
     if (!initial && was && was !== now && !reduceMotion()) {

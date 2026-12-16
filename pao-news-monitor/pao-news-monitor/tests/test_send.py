@@ -116,3 +116,43 @@ def test_parse_recap_ignores_old_briefs():
     r = send_brief.parse_recap(RECAP["content"])
     assert r["title"] == "Weekly recap" and len(r["highlights"]) == 2 and r["quiet"] == "SIA."
     assert r["highlights"][1]["meta"] == "IESBA · 29 Oct 2026 · Open for comment"
+
+
+# ---- feedback messages are emailed to events@ (supabase/update-29.sql) ----
+def feedback_store(tmp_path):
+    s = JsonStore(tmp_path / "f.json")
+    s.data["feedback"] = [
+        {"id": 1, "created_at": "2026-12-14T02:00:00+00:00", "email": "maria@capa-apac.org", "kind": "problem", "message": "The Projects\ncalendar is odd"},
+        {"id": 2, "created_at": "2026-12-14T03:00:00+00:00", "email": "sam@capa-apac.org", "kind": "feedback", "message": "Nice work", "emailed_at": "2026-12-14T04:00:00+00:00"},
+    ]
+    return s
+
+
+def test_feedback_is_emailed_once_and_marked(tmp_path):
+    FakeSMTP.sent, FakeSMTP.logins = [], []
+    s = feedback_store(tmp_path)
+    res = send_brief.send_feedback(s, smtp_factory=FakeSMTP, env=ENV)
+    assert res == [(1, True, "emailed")]                                     # message 2 was already emailed
+    msg, to = FakeSMTP.sent[0]
+    assert to == ["events@capa-apac.org"] and msg["Reply-To"] == "maria@capa-apac.org"
+    assert "\n" not in msg["Subject"] and msg["Subject"].startswith("[PAO News Monitor] Something is wrong: The Projects calendar is odd")
+    assert msg["X-PAO-Monitor"] == "feedback" and "maria@capa-apac.org" in msg.get_content()
+    assert s.data["feedback"][0]["emailed_at"] and s.data["feedback"][0]["email_error"] is None
+    assert send_brief.send_feedback(s, smtp_factory=FakeSMTP, env=ENV) == []   # never twice
+
+
+def test_feedback_email_failure_is_kept_and_retried(tmp_path):
+    s = feedback_store(tmp_path)
+    res = send_brief.send_feedback(s, smtp_factory=lambda: FakeSMTP(fail=True), env=ENV)
+    assert res[0][0] == 1 and res[0][1] is False
+    assert not s.data["feedback"][0].get("emailed_at") and "auth failed" in s.data["feedback"][0]["email_error"]
+    FakeSMTP.sent = []
+    assert send_brief.send_feedback(s, smtp_factory=FakeSMTP, env=ENV)[0][1] is True     # the next run succeeds
+    assert send_brief.send_feedback(s, env={}, smtp_factory=FakeSMTP) == []              # nothing left, secrets not needed
+
+
+def test_feedback_without_secrets_reports_and_keeps_message(tmp_path):
+    s = feedback_store(tmp_path)
+    res = send_brief.send_feedback(s, smtp_factory=FakeSMTP, env={})
+    assert res[0][1] is False and "secrets are not set" in res[0][2]
+    assert not s.data["feedback"][0].get("emailed_at")

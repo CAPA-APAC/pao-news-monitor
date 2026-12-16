@@ -58,6 +58,7 @@ revoke all on function public.submit_feedback(text, text) from anon, public;
 grant execute on function public.submit_feedback(text, text) to authenticated;
 
 -- read the messages (admins only): new ones first
+drop function if exists public.list_feedback();   -- (update-29 adds columns to it; this keeps a re-run of this file working)
 create or replace function public.list_feedback()
 returns table (id bigint, created_at timestamptz, email text, kind text, message text, status text, handled_by text, handled_at timestamptz)
 language plpgsql stable security definer set search_path = public as $$

@@ -100,6 +100,13 @@ class SupabaseStore:
     def mailing_list(self):
         return self._req("GET", "/mailing_list?select=email,name,active&active=is.true").json()
 
+    # ---- feedback messages waiting to be emailed to events@ (supabase/update-29.sql) ----
+    def feedback_to_email(self):
+        return self._req("GET", "/feedback?select=id,created_at,email,kind,message&emailed_at=is.null&order=created_at&limit=50").json()
+
+    def update_feedback(self, fid, patch):
+        self._req("PATCH", f"/feedback?id=eq.{int(fid)}", json=patch, headers={"Prefer": "return=minimal"})
+
     # ---- leaders on file: names only (supabase/update-19.sql) ----
     def leaders_ready(self):
         try:
@@ -414,6 +421,15 @@ class JsonStore:
 
     def mailing_list(self):
         return [m for m in self.data.get("mailing_list", []) if m.get("active", True)]
+
+    def feedback_to_email(self):
+        return [f for f in self.data.get("feedback", []) if not f.get("emailed_at")]
+
+    def update_feedback(self, fid, patch):
+        for f in self.data.get("feedback", []):
+            if f.get("id") == fid:
+                f.update(patch)
+        self._save()
 
     def leaders_ready(self):
         return True

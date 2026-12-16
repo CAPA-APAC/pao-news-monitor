@@ -248,7 +248,8 @@
     manage_members: ["Members", "Add, edit, deactivate PAOs"],
   };
   let demoRoles = [{ name: "admin", label: "Admin", builtin: true }, { name: "team", label: "Team", builtin: true }, { name: "viewer", label: "Viewer", builtin: true }];
-  let demoPerms = [{ role: "team", permission: "tag_items" }, { role: "team", permission: "add_items" }, { role: "team", permission: "edit_briefs" }];
+  let demoPerms = [{ role: "team", permission: "tag_items" }, { role: "team", permission: "add_items" }, { role: "team", permission: "edit_briefs" },
+    { role: "team", permission: "remove_items" }, { role: "team", permission: "ask_ai" }, { role: "viewer", permission: "ask_ai" }];
   async function loadRoles() {
     let rows, perms;
     if (A.DEMO) { rows = demoRoles; perms = demoPerms; }

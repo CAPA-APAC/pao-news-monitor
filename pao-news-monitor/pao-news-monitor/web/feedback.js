@@ -54,6 +54,12 @@
     rows = data || [];
   }
   const when = (iso) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  // did the copy to events@ go out? (supabase/update-29.sql; older databases have no such column)
+  function mailLine(r) {
+    if (!("emailed_at" in r)) return "";
+    const t = r.emailed_at ? `Emailed to events@ ${esc(when(r.emailed_at))}` : r.email_error ? "Email failed - retrying" : "Email pending";
+    return `<br><span class="muted small" ${r.email_error && !r.emailed_at ? `title="${esc(r.email_error)}"` : ""}>${t}</span>`;
+  }
   async function show() {
     const panel = $("#panel-feedback");
     panel.hidden = !isAdmin();
@@ -67,7 +73,7 @@
         ? `<thead><tr><th>Received</th><th>From</th><th>About</th><th>Message</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>${rows.map((r) => `
           <tr class="${r.status === "done" ? "inactive" : ""}"><td>${esc(when(r.created_at))}</td><td>${esc(r.email || "")}</td>
           <td>${esc(KINDS[r.kind] || r.kind)}</td><td style="white-space:pre-wrap;max-width:36rem">${esc(r.message)}</td>
-          <td>${r.status === "done" ? "Done" + (r.handled_by ? " by " + esc(r.handled_by) : "") : "New"}</td>
+          <td>${r.status === "done" ? "Done" + (r.handled_by ? " by " + esc(r.handled_by) : "") : "New"}${mailLine(r)}</td>
           <td class="row-tools"><button class="link small" data-fb-toggle="${esc(String(r.id))}" type="button">${r.status === "done" ? "Reopen" : "Mark done"}</button></td></tr>`).join("")}</tbody>`
         : "<tbody><tr><td class='muted'>No messages yet.</td></tr></tbody>";
     } catch (e) { $("#fb-table").innerHTML = `<tbody><tr><td class="error-box">${esc(friendly(e))}</td></tr></tbody>`; }

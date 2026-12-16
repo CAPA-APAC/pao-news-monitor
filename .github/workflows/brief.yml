@@ -1,9 +1,11 @@
 name: Brief
 
+# No schedule here on purpose. Supabase starts this every day at 12:00 Malaysia time (pg_cron job "pao-brief",
+# supabase/update-31.sql), the same way it starts Collect news at 05:00. A second GitHub timer would write the brief twice.
+# If a day's brief is missing, Supabase's job has stopped (usually an expired gh_dispatch_token): start Brief from the
+# Actions tab, then renew the token.
 on:
-  schedule:
-    - cron: "3 4 * * *"   # every day at 12:03 Malaysia time (04:03 UTC) - after the morning news review; GitHub may start it up to ~30 min late
-  workflow_dispatch:         # "Run workflow" button on the Actions tab
+  workflow_dispatch:         # "Run workflow" button on the Actions tab, the Brief tab on the site, and Supabase's daily start
     inputs:
       days:
         description: "How many days to cover, counting back from now (ignored when dates are given)"

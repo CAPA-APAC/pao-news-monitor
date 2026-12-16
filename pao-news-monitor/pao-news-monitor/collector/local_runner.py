@@ -1,8 +1,8 @@
 """Run the three scheduled jobs on an ordinary PC, with no GitHub involved.
 
 It does exactly what the GitHub workflows did, on the same schedule (Malaysia time):
-    collect  every day 05:37   python -m collector              (news, Google News, email, page watch)
-    brief    every day 12:03   python -m collector.brief --days 1
+    collect  every day 05:00   python -m collector              (news, Google News, email, page watch)
+    brief    every day 12:00   python -m collector.brief --days 1
     send     every 10 min      python -m collector.send_brief   (emails approved briefs)
 
 Keep it running (see local-runner/README.md):
@@ -51,9 +51,9 @@ class Job:
 
 
 JOBS = {
-    "collect": Job("collect", ("-m", "collector"), 45 * 60, at=(5, 37),
+    "collect": Job("collect", ("-m", "collector"), 45 * 60, at=(5, 0),
                    wants=("GMAIL_ADDRESS", "GMAIL_APP_PASSWORD", "GEMINI_API_KEY", "GROQ_API_KEY", "OPENROUTER_API_KEY", "CF_AI_TOKEN")),
-    "brief": Job("brief", ("-m", "collector.brief", "--days", "1"), 30 * 60, at=(12, 3),
+    "brief": Job("brief", ("-m", "collector.brief", "--days", "1"), 30 * 60, at=(12, 0),
                  wants=("GEMINI_API_KEY", "GROQ_API_KEY", "OPENROUTER_API_KEY", "CF_AI_TOKEN")),
     "send": Job("send", ("-m", "collector.send_brief"), 10 * 60, every=10 * 60,
                 needs=("SUPABASE_URL", "SUPABASE_SERVICE_KEY", "GMAIL_ADDRESS", "GMAIL_APP_PASSWORD")),
@@ -224,7 +224,7 @@ def cli(argv=None) -> int:
             return 2
         return run_job(job, env, tuple(shlex.split(a.extra)))
 
-    log.info("Runner started. collect 05:37, brief 12:03, send every 10 min (Malaysia time). Leave this window open.")
+    log.info("Runner started. collect 05:00, brief 12:00, send every 10 min (Malaysia time). Leave this window open.")
     try:
         Runner(env).forever()
     except KeyboardInterrupt:

@@ -76,3 +76,41 @@ def test_a_plain_cooperation_headline_beats_conference_notices():
                        capture_output=True, text=True, timeout=60)
     assert r.returncode == 0, r.stderr
     assert "v" in json.loads(r.stdout.strip().splitlines()[-1])
+
+
+# ---- simultaneous questions: spread over the providers, recognise repeats (balance.ts) ----
+BALANCE = """
+import { orderSteps, normalizeQuestion, estimateTokens, sha256 } from "%s";
+const steps = [{ model: "gptoss", perMin: 8000 }, { model: "llama", perMin: 12000 }, { model: "gemini", perMin: 15000 }, { model: "cf", perMin: 15000 }, { model: "or", perMin: 15000 }];
+const est = 7000, recent = {}, first = [];
+for (let q = 0; q < 7; q++) {            // seven questions started in the same minute
+  const order = orderSteps(steps, recent, est);
+  first.push(order[0].model);
+  recent[order[0].model] = (recent[order[0].model] ?? 0) + est;
+}
+const idle = orderSteps(steps, {}, est).map((s) => s.model);
+const allFull = orderSteps(steps, { gptoss: 9000, llama: 20000, gemini: 15000, cf: 30000, or: 15000 }, est).map((s) => s.model);
+console.log(JSON.stringify({ first, idle, allFull, n1: normalizeQuestion("  Who is Collaborating?? "), n2: normalizeQuestion("who is collaborating"),
+  tok: estimateTokens([{ content: "x".repeat(3500) }], 1000) > 2000, same: (await sha256("a")) === (await sha256("a")), diff: (await sha256("a")) !== (await sha256("b")) }));
+"""
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="node not installed")
+def test_simultaneous_questions_go_to_different_providers():
+    r = subprocess.run(["node", "--experimental-strip-types", "--no-warnings", "--input-type=module", "-e", BALANCE % (FN / "balance.ts")],
+                       capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stderr
+    out = json.loads(r.stdout.strip().splitlines()[-1])
+    assert out["idle"][0] == "gptoss"                                   # normally the best one first
+    assert out["first"][:3] == ["gptoss", "llama", "gemini"]            # the next ones do not queue behind it
+    assert len(set(out["first"])) >= 4                                  # seven at once reach at least four different providers
+    assert sorted(out["allFull"]) == ["cf", "gemini", "gptoss", "llama", "or"]   # nothing is ever dropped; least busy first
+    assert out["allFull"][0] in ("or", "gemini")
+    assert out["n1"] == out["n2"] == "who is collaborating" and out["tok"] and out["same"] and out["diff"]
+
+
+def test_ask_ai_function_guards_repeats_and_other_peoples_threads():
+    assert '"ask_ai_calls"' in INDEX and "You already have this question running" in INDEX
+    assert "belongs to someone else" in INDEX and 'rpc("is_admin")' in INDEX
+    assert '"ask_ai_cache"' in INDEX and "if (!thread && !cached)" in INDEX          # only a first question is shared, never a follow-up
+    assert "orderSteps(chain(env)" in INDEX
