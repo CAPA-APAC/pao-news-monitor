@@ -222,6 +222,7 @@
     return {
       period: state.date.preset || "custom", from: state.date.from || null, to: state.date.to || null,
       status: $("#f-status").value,
+      rel: $("#f-rel").value,                  // High / Medium / ... : its own list, so it combines with the All / To review / Reviewed tabs
       sources: $$("input[name=src]:checked").map((i) => i.value).concat("_seen_pw"),
       kinds: $$("input[name=kind]:checked").map((i) => i.value).concat("_seen_cm"),
       baseline: $("#f-baseline").checked,
@@ -239,6 +240,9 @@
     if (f.period === "custom" && f.from && f.to) state.date = { from: f.from, to: f.to };
     else if (f.period && PRESETS[f.period]) state.date = { preset: f.period };
     // ignore a saved choice that no longer exists (e.g. the old "Country-specific only")
+    // saved before relevance had its own list: "High only" etc. were kept in the Show list
+    if (!f.rel && ["high_med", "high", "medium", "low", "none"].includes(f.status)) { f.rel = f.status; f.status = "hide_not"; }
+    if (f.rel && $(`#f-rel option[value="${f.rel}"]`)) $("#f-rel").value = f.rel;
     if (f.status && $(`#f-status option[value="${f.status}"]`)) $("#f-status").value = f.status;
     // "page_watch" is new: tick it for people whose saved filters predate it
     if (Array.isArray(f.sources)) $$("input[name=src]").forEach((i) => (i.checked = f.sources.includes(i.value) || (i.value === "page_watch" && !f.sources.includes("_seen_pw"))));
@@ -286,6 +290,10 @@
     return d.from === d.to ? fmt(d.from, !sameYear) : `${fmt(d.from, false)} – ${fmt(d.to, !sameYear)}`;
   }
 
+  // the header says when the relevance list is narrowing what you see (so a smaller count is not a surprise)
+  const REL_SHORT = { high_med: "High + Medium", high: "High only", medium: "Medium only", low: "Low only", none: "No relevance only" };
+  const scopeLabel = (f) => dateLabel() + (REL_SHORT[f.rel] ? ` · ${REL_SHORT[f.rel]}` : "");
+
   function visible(it, f, rng = {}) {
     if (!f.sources.includes(it.source)) return false;
     if (!f.kinds.includes(kindGroup(kindOf(it)))) return false;
@@ -299,13 +307,14 @@
     } else if (rng.since && !(itemDate(it) >= rng.since || it.first_seen_at >= rng.since)) {
       return false;   // quick ranges: published in it, or newly found by us in it
     }
-    if (f.status === "hide_not" && eff(it) === "none") return false;
+    const rel = f.rel || "any";
+    if (f.status === "hide_not" && rel !== "none" && eff(it) === "none") return false;
     if (f.status === "unreviewed" && it.relevance) return false;
     if (f.status === "reviewed" && !it.relevance) return false;
     if (f.status === "ai_unchecked" && (it.relevance || !it.ai_relevance)) return false;
     if (f.status === "ai_low_check" && (it.relevance || !["low", "none"].includes(it.ai_relevance))) return false;
-    if (f.status === "high_med" && !["high", "medium"].includes(eff(it))) return false;
-    if (["high", "medium", "low", "none"].includes(f.status) && eff(it) !== f.status) return false;
+    if (rel === "high_med" && !["high", "medium"].includes(eff(it))) return false;
+    if (["high", "medium", "low", "none"].includes(rel) && eff(it) !== rel) return false;
     if (f.q) {
       const hay = `${it.title} ${translations[it.id] || ""} ${it.ai_summary || ""} ${it.snippet || ""} ${it.notes || ""} ${it.category || ""} ${it.source_name || ""}`.toLowerCase();
       if (!hay.includes(f.q)) return false;
@@ -413,7 +422,7 @@
     const f = filters();
     const rng = dateRange(f);
     foldOn = f.fold && !f.q && f.status !== "removed";   // searching and the bin always show everything
-    const free = { ...f, status: "all" };                // every filter except the status one, for the tab counts
+    const free = { ...f, status: "all" };                // every filter except the tab (Show), so the tab numbers follow the relevance, dates, search...
     const byPao = new Map(state.paos.map((p) => [p.id, []]));
     const cnt = new Map(state.paos.map((p) => [p.id, { all: 0, todo: 0, done: 0 }]));
     for (const it of state.items) {
@@ -422,7 +431,7 @@
       if (visible(it, f, rng)) list.push(it);
       if (f.status !== "removed" && visible(it, free, rng)) {
         const c = cnt.get(it.pao_id);
-        if (eff(it) !== "none") c.all++;
+        if (eff(it) !== "none" || f.rel === "none") c.all++;
         if (it.relevance) c.done++; else c.todo++;
       }
     }
@@ -499,7 +508,7 @@
 
   // the "Filters" button says how many of the hidden filters are narrowing the list
   function updateFilterBadge(f) {
-    const n = (["hide_not", "all", "unreviewed", "reviewed"].includes(f.status) ? 0 : 1)
+    const n = (["hide_not", "all", "unreviewed", "reviewed"].includes(f.status) ? 0 : 1) + (f.rel && f.rel !== "any" ? 1 : 0)
       + $$(".nh-more .multi.narrowed").length + (f.baseline ? 1 : 0);   // dates, scan type and news type count when changed
     const b = $("#filters-badge");
     b.hidden = !n; b.textContent = n;
@@ -638,13 +647,13 @@
     const jump = `<select class="pao-jump" aria-label="PAO"><option value="">All PAOs</option>${orderedPaos().filter((p) => byPao.get(p.id).length || p.id === state.selPao).map((p) => `<option value="${esc(p.id)}"${state.selPao === p.id ? " selected" : ""}>${esc(paoLabel(p))} (${byPao.get(p.id).length})</option>`).join("")}</select>`;
     const head = sel
       ? `<header class="feed-head">${jump}<h2>${esc(paoLabel(sel))}${sel.abbr && sel.abbr !== sel.name ? `<span class="pao-name">${esc(sel.name)}</span>` : ""}</h2>
-          <p class="muted small">${[esc(dateLabel()), sel.jurisdiction ? esc(sel.jurisdiction) : "", sel.website ? `<a href="${esc(sel.website)}" target="_blank" rel="noopener">${esc(sel.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""))}</a>` : "", sel.notes ? esc(sel.notes) : ""].filter(Boolean).join(" · ")}</p>
+          <p class="muted small">${[esc(scopeLabel(f)), sel.jurisdiction ? esc(sel.jurisdiction) : "", sel.website ? `<a href="${esc(sel.website)}" target="_blank" rel="noopener">${esc(sel.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""))}</a>` : "", sel.notes ? esc(sel.notes) : ""].filter(Boolean).join(" · ")}</p>
           <div class="pao-tools">
             ${sel.id === "_unmatched_email" ? "" : `<a class="link small" target="_blank" rel="noopener" title="Check LinkedIn by hand" href="https://www.linkedin.com/search/results/content/?keywords=${encodeURIComponent(sel.name)}&sortBy=%22date_posted%22">LinkedIn</a>`}
             ${sel.facebook ? `<a class="link small" target="_blank" rel="noopener" title="Check their Facebook page by hand" href="${esc(sel.facebook)}">Facebook</a>` : ""}
             ${can("add_items") ? `<button class="link small" data-add="${esc(sel.id)}" type="button">+ Add item</button>` : ""}
           </div></header>`
-      : `<header class="feed-head all">${jump}<h2>All PAOs</h2><p class="muted small">${esc(dateLabel())} · ${tot.todo ? `<b>${tot.todo} to review</b> · ` : ""}${n} ${n === 1 ? "article" : "articles"} across ${withNews} of ${state.paos.length} PAOs</p></header>`;
+      : `<header class="feed-head all">${jump}<h2>All PAOs</h2><p class="muted small">${esc(scopeLabel(f))} · ${tot.todo ? `<b>${tot.todo} to review</b> · ` : ""}${n} ${n === 1 ? "article" : "articles"} across ${withNews} of ${state.paos.length} PAOs</p></header>`;
     const bar = removedView
       ? `<div class="feed-bar"><p class="small">Showing removed articles. ${n && can("remove_items") ? `<button class="btn small danger" type="button" data-forever-all>Delete all ${n} for good</button>` : ""}</p>
           <button type="button" class="btn small" data-seg="hide_not">Back to articles</button></div>`
@@ -1197,7 +1206,7 @@
 
   function wire() {
     wireCalendar();
-    for (const el of ["#f-status", "#f-baseline", "#f-fold"]) $(el).addEventListener("change", () => { saveFilters(); render(); });
+    for (const el of ["#f-status", "#f-rel", "#f-baseline", "#f-fold"]) $(el).addEventListener("change", () => { saveFilters(); render(); });
     $$("input[name=src], input[name=kind]").forEach((i) => i.addEventListener("change", () => { saveFilters(); render(); }));
     let typing; $("#f-search").addEventListener("input", () => { clearTimeout(typing); typing = setTimeout(render, 200); });
     // remember which PAOs are open ('toggle' doesn't bubble, so listen while it travels down)
