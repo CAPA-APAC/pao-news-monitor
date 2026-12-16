@@ -333,7 +333,10 @@
     const words = (it.title.match(FOREIGN_WORDS) || []).length;
     return words >= 2 || (words >= 1 && /[\u00C0-\u00FF]/.test(it.title));
   }
-  const realSnippet = (it) => (it.snippet && !it.snippet.startsWith("Search: ") && it.source !== "page_watch" ? it.snippet : "");
+  // An email's text is full of long tracking links: show the words only (web/email-text.js)
+  const EMAIL_TEXT = window.EmailText || { preview: (t) => t, readable: (t) => t, sender: (t) => t };
+  const snipText = (it) => (it.source === "email" ? EMAIL_TEXT.preview(it.snippet) : it.snippet);
+  const realSnippet = (it) => (it.snippet && !it.snippet.startsWith("Search: ") && it.source !== "page_watch" ? snipText(it) : "");
   // Google News links are Google redirects that its page translator refuses, so translate the text instead
   // ---- headline translation in place (Google Translate) ----
   const TR_KEY = "pao-news-translations";
@@ -536,7 +539,7 @@
   function artHtml(it) {
     const open = it.id === state.selItem, ro = can("tag_items") ? "" : " disabled";
     const ai = it.ai_relevance;
-    const meta = [it.source_name || SOURCE_LABEL[it.source] || it.source, kindOf(it) !== "news" ? KIND_LABEL[kindOf(it)] || kindOf(it) : "", itemDate(it) ? fmtDate(itemDate(it)) : ""].filter(Boolean).map(esc).join(" · ");
+    const meta = [(it.source === "email" ? EMAIL_TEXT.sender(it.source_name) : it.source_name) || SOURCE_LABEL[it.source] || it.source, kindOf(it) !== "news" ? KIND_LABEL[kindOf(it)] || kindOf(it) : "", itemDate(it) ? fmtDate(itemDate(it)) : ""].filter(Boolean).map(esc).join(" · ");
     const first = !it.relevance && ai ? `AI: ${RELEVANCE_LABEL[ai]}` : "To review";
     const pill = `<select class="rel-pick" data-fk="rel:${esc(it.id)}" data-lv="${esc(it.relevance || "")}" data-ai="${!it.relevance && ai ? "1" : ""}" aria-label="Relevance of this article"${ro}>
       <option value="">${it.relevance ? "To review" : first}</option>${Object.entries(REL_PILL).map(([v, t]) => `<option value="${v}"${it.relevance === v ? " selected" : ""}>${t}</option>`).join("")}</select>`;
@@ -567,7 +570,7 @@
       <p class="art-facts muted small">${[SOURCE_LABEL[it.source] || it.source, it.is_baseline ? "first scan, may be old" : ""].filter(Boolean).map(esc).join(" · ")} ${themes}</p>
       ${it.original_title && it.original_title !== it.title ? `<p class="muted small" title="The title as it was first collected">Title corrected · was: ${esc(it.original_title)}</p>` : ""}
       ${it.ai_summary && nonEnglish(it) && !showsEnglish(it) ? `<p class="muted small ai-sum" title="One-line summary written by AI for the brief">In English: ${esc(it.ai_summary)}</p>` : ""}
-      ${realSnippet(it) ? `<p class="art-snip">${esc(it.snippet)}</p>` : ""}
+      ${realSnippet(it) ? `<p class="art-snip">${esc(realSnippet(it))}</p>` : ""}
       ${it.source === "page_watch" && it.snippet ? `<p class="snippet diff">${esc(it.snippet)}</p><p class="muted small">Check the page before updating your records - a layout change can look like a new name.</p>` : ""}
       ${it.snippet && it.snippet.startsWith("Search: ") ? `<p class="muted small">Found by ${esc(it.snippet.toLowerCase())}</p>` : ""}
       ${it.source === "email" ? `<button class="link small" data-content="${esc(it.id)}" data-show="Show full email" data-hide="Hide email" type="button">Show full email</button><pre class="full" hidden></pre>` : ""}
@@ -1427,7 +1430,10 @@
       if (more) {
         const pre = more.nextElementSibling;
         if (pre.hidden && !pre.textContent) {
-          try { pre.textContent = await api.content(more.dataset.content) || "(empty)"; } catch (err) { toast(err.message, true); return; }
+          try {
+            const full = await api.content(more.dataset.content) || "(empty)";
+            pre.textContent = more.dataset.show === "Show full email" ? EMAIL_TEXT.readable(full) : full;
+          } catch (err) { toast(err.message, true); return; }
         }
         pre.hidden = !pre.hidden;
         more.textContent = pre.hidden ? more.dataset.show : more.dataset.hide;

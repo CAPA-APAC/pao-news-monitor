@@ -2,6 +2,12 @@
 
 Plain-language log of what changed and why, for anyone who isn't reading the code. One entry per fix or feature, newest first. See the User Guide for how to use each thing; see `_bmad-output/.../addendum.md` for technical detail.
 
+## 2026-12-16 — News: email alerts (IFRS news alerts and similar) are tidy again
+- An email alert's preview used to be the first 600 characters of the email, including a long tracking link after almost every line. One such link cannot be broken across lines, so it pushed the open article wider than the panel (the Notes box ran off the right edge and the whole list slid sideways). Fixed in three ways: the preview now shows the words only, long text always wraps inside the box, and the box can no longer grow past the panel.
+- The sender shows as the name ("IFRS Foundation"), not "IFRS Foundation <news@ifrs.org>".
+- "Show full email" keeps its line breaks and shows each link as [link]; the button lines up with the text above it.
+- This also applies to emails already collected (the clean-up happens on screen). From the next Collect news run, newly collected emails also store a link-free preview, so their 600 characters are real text. The full email text and the item's own link are unchanged.
+
 ## 2026-12-16 — Ready for the January training: several people on the live site at once
 - **Two people editing the same item.** Every item now carries a small version number. If someone else changed the item while you had it open, your save is not applied; a note under the item says who changed what ("Maria changed the rating 1 min ago, so your change was not saved") with two buttons, Use mine and Keep theirs. Nothing is silently overwritten. Needs `supabase/update-30.sql`; before it is run the site works as it did.
 - **History.** Each item has a History link listing who changed the rating, category, note, title, type or PAO, and when. It shows the person's name, not their role. An AI rating is shown as "AI (model name)". Once a person has rated an item, a later AI re-run no longer overwrites it.

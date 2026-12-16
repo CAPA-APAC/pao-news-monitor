@@ -293,7 +293,7 @@ a.menu-item { color: var(--ink); text-decoration: none; }
 .title-edit { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 3px 0 4px; }
 .title-edit .title-input { flex: 1 1 320px; min-width: 0; font-size: 15px; font-weight: 600; }
 .snippet { margin: 2px 0 4px; font-size: 14px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.full { white-space: pre-wrap; font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; background: var(--bg); padding: 10px; border-radius: 8px; max-height: 360px; overflow: auto; }
+.full { overflow-wrap: anywhere; white-space: pre-wrap; font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; background: var(--bg); padding: 10px; border-radius: 8px; max-height: 360px; overflow: auto; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .seg button { font: inherit; font-size: 13px; border: 0; background: var(--panel); color: var(--ink); min-height: 30px; padding: 4px 12px; cursor: pointer; }
@@ -1043,10 +1043,12 @@ a.art-title:hover { color: var(--action); text-decoration: underline; text-under
 .rel-pick:disabled { opacity: 1; cursor: default; }
 .art.open { background: var(--bg); border-top-color: transparent; border-radius: 12px; margin: 4px -14px; padding: 0 14px; }
 .art.open + .art { border-top-color: transparent; }
-.art-body { padding: 0 0 16px; display: grid; gap: 10px; max-width: 760px; }
+.art-body { padding: 0 0 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; max-width: 760px; min-width: 0; }   /* one long unbreakable word (a link) must not widen the article */
 .art-body p { margin: 0; }
+.art-body > button.link { justify-self: start; }   /* "Show full email" lines up with the text above it */
 .art-facts { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
-.art-snip { font-size: 15px; line-height: 1.6; color: var(--ink); }
+.art-snip { font-size: 15px; line-height: 1.6; color: var(--ink); overflow-wrap: anywhere; }
+.art-body .full, .art-body .snippet, .art-facts { overflow-wrap: anywhere; }
 .art-body .ai-rel { padding: 8px 12px; border-radius: 10px; background: var(--accent-soft); font-size: 14px; }
 .art-body .ai-rel .btn { margin-left: 8px; }
 .pao-tools .link { padding: 0; min-height: 0; }
