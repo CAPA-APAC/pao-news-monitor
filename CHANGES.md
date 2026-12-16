@@ -2,6 +2,11 @@
 
 Plain-language log of what changed and why, for anyone who isn't reading the code. One entry per fix or feature, newest first. See the User Guide for how to use each thing; see `_bmad-output/.../addendum.md` for technical detail.
 
+## 2026-12-16 — News: the All / To review / Reviewed numbers follow your filters
+- Relevance (High + Medium, High only, Medium only, Low only, No relevance only) is now its own list in Filters, next to Show. Before, it shared the Show list with the review states, so choosing "High only" switched the tabs off, the tab numbers kept showing the unfiltered totals, and clicking a tab cleared the relevance choice.
+- Now the tab numbers count only what matches your filters (relevance, dates, search, scan type), and clicking All, To review or Reviewed keeps the relevance you picked. The page heading names it (for example "All time · High only").
+- The Filters button counts the relevance choice. A relevance saved in your browser from before (for example "High only") moves to the new list by itself.
+
 ## 2026-12-16 — News: email alerts (IFRS news alerts and similar) are tidy again
 - An email alert's preview used to be the first 600 characters of the email, including a long tracking link after almost every line. One such link cannot be broken across lines, so it pushed the open article wider than the panel (the Notes box ran off the right edge and the whole list slid sideways). Fixed in three ways: the preview now shows the words only, long text always wraps inside the box, and the box can no longer grow past the panel.
 - The sender shows as the name ("IFRS Foundation"), not "IFRS Foundation <news@ifrs.org>".
