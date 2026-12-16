@@ -990,14 +990,14 @@
       note.textContent = /does not exist|schema cache|relation/i.test(u.error)
         ? "Usage isn't being logged yet. Run supabase/update-22.sql in Supabase, then the next AI answer will appear here."
         : "Couldn't load usage: " + u.error;
-      for (const id of ["#us-cards", "#us-bars", "#us-axis", "#us-feature", "#us-model"]) $(id).innerHTML = "";
+      for (const id of ["#us-cards", "#us-bars", "#us-axis", "#us-feature", "#us-model", "#us-feature-n", "#us-model-n"]) $(id).innerHTML = "";
       return;
     }
     const rows = u.rows;
     if (!rows.length) {
       note.className = "muted small";
       note.textContent = "Nothing logged in this period yet. Each Ask AI answer, daily relevance check and brief adds a row.";
-      for (const id of ["#us-cards", "#us-bars", "#us-axis", "#us-feature", "#us-model"]) $(id).innerHTML = "";
+      for (const id of ["#us-cards", "#us-bars", "#us-axis", "#us-feature", "#us-model", "#us-feature-n", "#us-model-n"]) $(id).innerHTML = "";
       return;
     }
     note.className = "muted small";
@@ -1034,6 +1034,8 @@
     };
     $("#us-feature").innerHTML = group((r) => r.feature, "What it was for");
     $("#us-model").innerHTML = group((r) => (r.model || "unknown").replace(/^[a-z]+:/, ""), "Model");
+    // each table folds away; its heading still says how many rows are inside
+    for (const [t, n] of [["#us-feature", "#us-feature-n"], ["#us-model", "#us-model-n"]]) $(n).textContent = `${$(t).querySelectorAll("tbody tr").length} listed`;
   }
 
   function openStatus() {
