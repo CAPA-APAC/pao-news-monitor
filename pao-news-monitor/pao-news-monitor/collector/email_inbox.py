@@ -48,6 +48,23 @@ def _decode(value):
         return value or ""
 
 
+_BRACKETED_URL = re.compile(r"[(\[<]\s*https?://[^\s)\]>]*\s*[)\]>]", re.I)      # (https://...)  [https://...]  <https://...>
+_BARE_URL = re.compile(r"\b(?:https?://|www\.)[^\s<>()\[\]]+", re.I)
+_VIEW_ONLINE = re.compile(r"^\s*(?:view|read) (?:this|the) (?:email|message|newsletter) (?:online|in (?:your |a )?(?:web )?browser)[ \t.:|-]*(?:\n|$)", re.I)   # a line by itself, first line only
+
+
+def preview_text(text, limit=600):
+    """The short preview kept with an email item: the words only. Marketing emails put a long tracking link after
+    almost every line; those used up the 600 characters and made the News tab overflow (the same clean-up runs in the
+    browser for items collected before this, see web/email-text.js)."""
+    t = _BARE_URL.sub("", _BRACKETED_URL.sub("", text or ""))
+    t = re.sub(r"\(\s*\)|\[\s*\]|<\s*>", "", t)
+    t = _VIEW_ONLINE.sub("", t.lstrip())                   # a leading "View this email in your browser" line
+    t = re.sub(r"\s+", " ", t)
+    t = re.sub(r"\s+([.,;:!?])", r"\1", t).strip()
+    return t[:limit].rstrip()
+
+
 def body_text(msg):
     plain, html = [], []
     parts = msg.walk() if msg.is_multipart() else [msg]
@@ -226,7 +243,7 @@ def parse_message(raw, paos, own_address="", resolve=None):
                 content = text[:8000] + "\n\n" + files
         items.append(Item(
             id=make_id(pid, SOURCE, msgid or f"{sender}|{subject}|{date}"), pao_id=pid, source=SOURCE,
-            title=subject, url=link, published_at=iso(date), snippet=text[:600],
+            title=subject, url=link, published_at=iso(date), snippet=preview_text(text),
             content=content, source_name=f"{from_name} <{sender}>".strip(),
             language=p.language if p else ""))
     return items
