@@ -2,6 +2,11 @@
 
 Plain-language log of what changed and why, for anyone who isn't reading the code. One entry per fix or feature, newest first. See the User Guide for how to use each thing; see `_bmad-output/.../addendum.md` for technical detail.
 
+## 2026-12-17 — Privacy notice and terms of use open in a popup
+- The "terms of use" and "privacy notice" links (sign-in screen, "Before you start" screen, account menu) now open the text in a popup over the page instead of a new tab, so nobody loses their place or has to find their way back. On a phone it comes up as a sheet from the bottom. Close it with the Close button, Esc, or a tap outside.
+- The notice's English / Bahasa Malaysia link and its link to the terms switch the text inside the popup. Links out of the notices (events@ mail, CAPA's own privacy statement) still open separately.
+- The popup shows the text of the same pages (`privacy.html`, `privacy-ms.html`, `terms.html`), which are unchanged, so the wording can't drift. Ctrl/Cmd-click or "open in new tab" still opens the plain page, and so does a failed load.
+
 ## 2026-12-17 — Admin: AI usage tables fold away
 - In Admin > AI usage, "What it was for" and "Model" are now collapsible (closed to start with), and each heading says how many rows are inside. Click one to open it; it stays open when you change the period. "Price used for the estimate" looks the same as them. The totals, chart and day-by-day bars stay on show.
 
