@@ -5,7 +5,7 @@ The PC does what GitHub Actions did, at the same times (Malaysia time):
 | Job | When | What |
 |---|---|---|
 | collect | every day 05:00 | news, Google News, email inbox, page watch |
-| brief | every day 12:00 | drafts the daily brief for review |
+| brief | Mondays 12:00 | drafts the weekly brief for review |
 | send | every 10 minutes | emails briefs that were approved on the site |
 
 If the PC was off or asleep at a job's time, the job runs when the PC is back (once for that day).
@@ -21,7 +21,7 @@ The website, Supabase and Cloudflare are unchanged - only the "who runs the jobs
 ## Keep it running
 - **Start with Windows:** press Win+R, type `shell:startup`, and put a shortcut to `run.bat` there.
 - **Never sleep:** Settings > System > Power > Screen and sleep > set "When plugged in, put my device to sleep" to **Never** (the screen may still turn off).
-- Use a PC that is normally on at 05:00 and 12:00 on workdays.
+- Use a PC that is normally on at 05:00 on workdays and at 12:00 on Mondays.
 
 ## Everyday use
 - `run-now.bat collect` / `brief` / `send` runs a job straight away.

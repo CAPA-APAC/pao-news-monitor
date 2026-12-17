@@ -2,7 +2,7 @@
 
 It does exactly what the GitHub workflows did, on the same schedule (Malaysia time):
     collect  every day 05:00   python -m collector              (news, Google News, email, page watch)
-    brief    every day 12:00   python -m collector.brief --days 1
+    brief    Mondays 12:00     python -m collector.brief --days 7
     send     every 10 min      python -m collector.send_brief   (emails approved briefs)
 
 Keep it running (see local-runner/README.md):
@@ -45,6 +45,7 @@ class Job:
     args: tuple
     timeout: int                    # seconds; same limits as the GitHub workflows
     at: tuple | None = None         # (hour, minute) every day, Malaysia time
+    weekday: int | None = None      # with `at`: only on this day (0 = Monday) instead of every day
     every: int | None = None        # or: every N seconds
     needs: tuple = ("SUPABASE_URL", "SUPABASE_SERVICE_KEY")
     wants: tuple = field(default_factory=tuple)   # useful but optional keys; a warning when missing
@@ -53,7 +54,7 @@ class Job:
 JOBS = {
     "collect": Job("collect", ("-m", "collector"), 45 * 60, at=(5, 0),
                    wants=("GMAIL_ADDRESS", "GMAIL_APP_PASSWORD", "GEMINI_API_KEY", "GROQ_API_KEY", "OPENROUTER_API_KEY", "CF_AI_TOKEN")),
-    "brief": Job("brief", ("-m", "collector.brief", "--days", "1"), 30 * 60, at=(12, 0),
+    "brief": Job("brief", ("-m", "collector.brief", "--days", "7"), 30 * 60, at=(12, 0), weekday=0,
                  wants=("GEMINI_API_KEY", "GROQ_API_KEY", "OPENROUTER_API_KEY", "CF_AI_TOKEN")),
     "send": Job("send", ("-m", "collector.send_brief"), 10 * 60, every=10 * 60,
                 needs=("SUPABASE_URL", "SUPABASE_SERVICE_KEY", "GMAIL_ADDRESS", "GMAIL_APP_PASSWORD")),
@@ -97,10 +98,15 @@ def problems(env: dict) -> tuple[list, list]:
 
 # ---------------------------------------------------------------- schedule
 def is_due(job: Job, now: datetime, last: datetime | None) -> bool:
-    """Daily jobs run once per day once their time has passed (so a missed slot is caught up); others by interval."""
+    """Daily jobs run once per day once their time has passed (so a missed slot is caught up); weekly ones (`weekday`) once
+    per week the same way; others by interval."""
     if job.every:
         return last is None or (now - last).total_seconds() >= job.every
     slot = now.replace(hour=job.at[0], minute=job.at[1], second=0, microsecond=0)
+    if job.weekday is not None:                                   # the latest such day and time that is not in the future
+        slot -= timedelta(days=(slot.weekday() - job.weekday) % 7)
+        if slot > now:
+            slot -= timedelta(days=7)
     return now >= slot and (last is None or last < slot)
 
 
@@ -224,7 +230,7 @@ def cli(argv=None) -> int:
             return 2
         return run_job(job, env, tuple(shlex.split(a.extra)))
 
-    log.info("Runner started. collect 05:00, brief 12:00, send every 10 min (Malaysia time). Leave this window open.")
+    log.info("Runner started. collect 05:00, brief Mondays 12:00, send every 10 min (Malaysia time). Leave this window open.")
     try:
         Runner(env).forever()
     except KeyboardInterrupt:

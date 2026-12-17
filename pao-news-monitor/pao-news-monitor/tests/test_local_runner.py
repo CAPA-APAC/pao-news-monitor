@@ -36,11 +36,28 @@ def test_complete_settings_have_no_problems():
 
 # ---- schedule
 def test_daily_job_waits_for_its_time_then_runs_once():
-    job = lr.JOBS["brief"]                                        # 12:00
-    assert not lr.is_due(job, at(11, 59), None)
-    assert lr.is_due(job, at(12, 0), None)
-    assert not lr.is_due(job, at(15), at(12, 1))                  # already ran today
-    assert lr.is_due(job, at(12, 0, day=9), at(12, 1, day=8))     # next day
+    job = lr.JOBS["collect"]                                      # 05:00 every day
+    assert not lr.is_due(job, at(4, 59), None)
+    assert lr.is_due(job, at(5, 0), None)
+    assert not lr.is_due(job, at(15), at(5, 1))                   # already ran today
+    assert lr.is_due(job, at(5, 0, day=9), at(5, 1, day=8))       # next day
+
+
+def test_weekly_brief_runs_on_mondays_only_and_once():
+    job = lr.JOBS["brief"]                                        # Mondays 12:00; 9 Nov 2026 is a Monday
+    assert job.weekday == 0 and job.at == (12, 0)
+    assert not lr.is_due(job, at(11, 59, day=9), at(12, 1, day=2))   # Monday morning, last week's already done
+    assert lr.is_due(job, at(12, 0, day=9), at(12, 1, day=2))
+    assert not lr.is_due(job, at(15, day=9), at(12, 1, day=9))       # ran today
+    assert not lr.is_due(job, at(12, 0, day=10), at(12, 1, day=9))   # Tuesday: nothing until next Monday
+    assert not lr.is_due(job, at(12, 0, day=15), at(12, 1, day=9))   # the Sunday before the next Monday
+    assert lr.is_due(job, at(12, 0, day=16), at(12, 1, day=9))       # next Monday
+
+
+def test_weekly_brief_is_caught_up_if_the_pc_was_off_on_monday():
+    job = lr.JOBS["brief"]
+    assert lr.is_due(job, at(9, day=11), at(12, 1, day=2))           # PC back on Wednesday: write the missed one
+    assert not lr.is_due(job, at(9, day=11), at(9, day=10))          # ...but only once
 
 
 def test_daily_job_catches_up_after_the_pc_was_off():
@@ -152,7 +169,7 @@ def test_run_job_reports_failure_and_timeout(tmp_path, monkeypatch):
 
 def test_commands_match_the_github_workflows():
     assert lr.JOBS["collect"].args == ("-m", "collector")
-    assert lr.JOBS["brief"].args == ("-m", "collector.brief", "--days", "1")
+    assert lr.JOBS["brief"].args == ("-m", "collector.brief", "--days", "7")
     assert lr.JOBS["send"].args == ("-m", "collector.send_brief")
     assert (lr.JOBS["collect"].at, lr.JOBS["brief"].at, lr.JOBS["send"].every) == ((5, 0), (12, 0), 600)
 
