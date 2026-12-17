@@ -142,8 +142,7 @@ input:focus, select:focus, textarea:focus, .btn:focus-visible { outline: 2px sol
 .status-item { padding: 8px 12px; border-radius: 8px; font-size: 14px; }
 .status-item.warn { background: var(--warn-soft); }
 .status-item.error { background: var(--error-soft); }
-/* the logo has black lettering: give it a white plate on dark backgrounds */
-@media (prefers-color-scheme: dark) { .brand-logo { background: #fff; padding: 4px 8px; border-radius: 6px; box-sizing: content-box; } }
+/* the logo comes in two files: black lettering for light mode, white lettering for dark mode (the <picture> in index.html) */
 .brand p { margin: 0; }
 .logo { width: 30px; height: 30px; border-radius: 8px; background: var(--accent);
   background-image: linear-gradient(#fff,#fff), linear-gradient(#fff,#fff), linear-gradient(#fff,#fff);

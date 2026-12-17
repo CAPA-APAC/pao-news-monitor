@@ -2,6 +2,9 @@
 
 Plain-language log of what changed and why, for anyone who isn't reading the code. One entry per fix or feature, newest first. See the User Guide for how to use each thing; see `_bmad-output/.../addendum.md` for technical detail.
 
+## 2026-12-17 — New CAPA logo (70 years, 1957-2027)
+- The header (and the OCR page) now show the 70th-anniversary logo. Light mode uses the version with black lettering; dark mode uses the version with white lettering, so the white plate that used to sit behind the old logo on dark backgrounds is gone. The browser picks the file from the device's light/dark setting. Each file is about 18 KB.
+
 ## 2026-12-17 — Privacy notice and terms of use open in a popup
 - The "terms of use" and "privacy notice" links (sign-in screen, "Before you start" screen, account menu) now open the text in a popup over the page instead of a new tab, so nobody loses their place or has to find their way back. On a phone it comes up as a sheet from the bottom. Close it with the Close button, Esc, or a tap outside.
 - The notice's English / Bahasa Malaysia link and its link to the terms switch the text inside the popup. Links out of the notices (events@ mail, CAPA's own privacy statement) still open separately.
