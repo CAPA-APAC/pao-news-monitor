@@ -2,6 +2,11 @@
 
 Plain-language log of what changed and why, for anyone who isn't reading the code. One entry per fix or feature, newest first. See the User Guide for how to use each thing; see `_bmad-output/.../addendum.md` for technical detail.
 
+## 2026-12-17 — The brief is weekly (Mondays 12:00), not daily
+- The brief was still being drafted every day at 12:00, covering one day, and the Brief tab said so. It is now drafted **once a week, every Monday at 12:00 Malaysia time, covering the past 7 days** (the title reads "Weekly recap"). Collect news still runs every day at 05:00, so the Monday brief reads a full week of collected news.
+- **To switch it on, run `supabase/update-32.sql`** in the Supabase SQL Editor (it moves the "pao-brief" timer to Mondays). Until it is run, the daily drafts continue, but with this change a manually started Brief covers 7 days by default (the Brief tab's date pickers still work as before).
+- The Brief tab text, the README and the local runner (Mondays 12:00, catches up if the PC was off) say weekly too.
+
 ## 2026-12-17 — New CAPA logo (70 years, 1957-2027)
 - The header (and the OCR page) now show the 70th-anniversary logo. Light mode uses the version with black lettering; dark mode uses the version with white lettering, so the white plate that used to sit behind the old logo on dark backgrounds is gone. The browser picks the file from the device's light/dark setting. Each file is about 18 KB.
 

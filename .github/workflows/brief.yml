@@ -1,16 +1,16 @@
 name: Brief
 
-# No schedule here on purpose. Supabase starts this every day at 12:00 Malaysia time (pg_cron job "pao-brief",
-# supabase/update-31.sql), the same way it starts Collect news at 05:00. A second GitHub timer would write the brief twice.
-# If a day's brief is missing, Supabase's job has stopped (usually an expired gh_dispatch_token): start Brief from the
+# No schedule here on purpose. Supabase starts this every Monday at 12:00 Malaysia time (pg_cron job "pao-brief",
+# supabase/update-32.sql; Collect news still starts every day at 05:00). A second GitHub timer would write the brief twice.
+# If a week's brief is missing, Supabase's job has stopped (usually an expired gh_dispatch_token): start Brief from the
 # Actions tab, then renew the token.
 on:
-  workflow_dispatch:         # "Run workflow" button on the Actions tab, the Brief tab on the site, and Supabase's daily start
+  workflow_dispatch:         # "Run workflow" button on the Actions tab, the Brief tab on the site, and Supabase's Monday start
     inputs:
       days:
         description: "How many days to cover, counting back from now (ignored when dates are given)"
         required: false
-        default: "1"
+        default: "7"
       from_date:
         description: "Or: first date to cover, YYYY-MM-DD (the Brief tab on the site fills this in)"
         required: false
@@ -57,7 +57,7 @@ jobs:
           CF_AI_TOKEN: ${{ secrets.CF_AI_TOKEN }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          DAYS: ${{ github.event.inputs.days || '1' }}
+          DAYS: ${{ github.event.inputs.days || '7' }}
           CHECK_AI: ${{ github.event.inputs.check_ai || 'false' }}
           FROM_DATE: ${{ github.event.inputs.from_date }}
           TO_DATE: ${{ github.event.inputs.to_date }}
