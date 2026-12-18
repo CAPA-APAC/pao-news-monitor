@@ -2,6 +2,12 @@
 
 Plain-language log of what changed and why, for anyone who isn't reading the code. One entry per fix or feature, newest first. See the User Guide for how to use each thing; see `_bmad-output/.../addendum.md` for technical detail.
 
+## 2026-12-18 — Old stories no longer arrive dated as new
+- Google News dates a story by when Google last saw or updated it, not by when it was published. "Humayun becomes SAFA president" (published 2 Jan 2026) came in dated 15 Dec 2026, so the AI rated it High as fresh news and it could have gone into the brief.
+- Now, for each new Google News article, Collect news opens the story the link points to and reads the date the publisher put on the page. If that is clearly older than Google's date, the page's date is saved instead. If it is **more than 30 days old, the item is saved as Removed** ("Old article check"), so it never reaches the AI rating or the brief; Filters > Show: Removed, then Restore, brings one back.
+- Anything that can't be read (Google refusing, a site that blocks robots or has no date on the page) keeps Google's date as before. Up to 60 articles are checked per run, for at most 6 minutes. The run's summary shows a line such as "Article dates: 24 checked, 3 corrected, 2 older than 30 days saved as Removed, 5 unreadable".
+- Items already saved with a wrong date are not changed; remove them by hand if you see one.
+
 ## 2026-12-17 — The brief is weekly (Mondays 12:00), not daily
 - The brief was still being drafted every day at 12:00, covering one day, and the Brief tab said so. It is now drafted **once a week, every Monday at 12:00 Malaysia time, covering the past 7 days** (the title reads "Weekly recap"). Collect news still runs every day at 05:00, so the Monday brief reads a full week of collected news.
 - **To switch it on, run `supabase/update-32.sql`** in the Supabase SQL Editor (it moves the "pao-brief" timer to Mondays). Until it is run, the daily drafts continue, but with this change a manually started Brief covers 7 days by default (the Brief tab's date pickers still work as before).

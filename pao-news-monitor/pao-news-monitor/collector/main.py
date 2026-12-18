@@ -13,7 +13,7 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 
-from . import ai_repeats, browser, email_inbox, leaders, news_search, pagewatch, relevance, standards, stories, websites
+from . import ai_repeats, article_dates, browser, email_inbox, leaders, news_search, pagewatch, relevance, standards, stories, websites
 from .common import PAO, iso, load_paos, log, now_utc
 from .store import get_store
 
@@ -230,9 +230,19 @@ def run(only=None, sources=None, dry_run=False, workers=8):
     repeats = stories.drop_repeats(store, results)
     if repeats:
         print(f"Skipped {repeats} article(s) that repeat a story already in your list")
+    # Google dates a story by when it last saw it: read the real date from the article (never fails the run)
+    dates_note, old_ids = None, set()
+    if "google_news" in sources and not dry_run:
+        try:
+            dates_note, old_ids = article_dates.check(store, results)
+        except Exception as e:   # noqa: BLE001
+            log.warning("Article date check skipped: %s", e)
+            dates_note = f"Article dates: skipped ({type(e).__name__})"
     rows = [it.row() for res in results for it in res.items] + [it.row() for it in email_items]
     for r in rows:
         r["first_seen_at"] = iso(started)
+        if r["id"] in old_ids:
+            r["removed_at"], r["removed_by"] = iso(started), article_dates.REMOVED_BY
         if problems:
             for k in NEW_ITEM_FIELDS:
                 r.pop(k, None)
@@ -314,6 +324,7 @@ def run(only=None, sources=None, dry_run=False, workers=8):
         "changes": sum(1 for r in rows if r["id"] in inserted and r["source"] == "page_watch"),
         "db_update_needed": problems or None,
         "repeats_skipped": repeats,
+        "article_dates": dates_note,
         "ai_relevance": ai_note,
         "ai_repeats": repeats_note,
         "leaders": leaders_note,
@@ -338,6 +349,8 @@ def write_step_summary(health_rows, summary, rows, inserted):
     icon = {"ok": "🟢", "warning": "🟠", "error": "🔴", "skipped": "⚪"}
     out = [f"### {summary['new']} new item(s), {summary.get('changes') or 0} leadership/contact change(s), "
            f"{summary['errors']} error(s), {summary['warnings']} warning(s)", ""]
+    if summary.get("article_dates"):
+        out += [summary["article_dates"], ""]
     if summary.get("ai_relevance"):
         out += [summary["ai_relevance"], ""]
     if summary.get("ai_repeats"):
