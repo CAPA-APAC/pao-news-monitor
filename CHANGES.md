@@ -2,6 +2,10 @@
 
 Plain-language log of what changed and why, for anyone who isn't reading the code. One entry per fix or feature, newest first. See the User Guide for how to use each thing; see `_bmad-output/.../addendum.md` for technical detail.
 
+## 2026-12-20 — Fix: Collect news failed with "All object keys must match"
+- The previous change (old-story check) saved the old articles with two extra fields, so the batch sent to Supabase had rows with different fields and Supabase refused all of it. Collect news failed on the morning of 20 Dec (05:00) and saved nothing from that run.
+- Every row in the batch now carries the same fields. A test now fails if they ever differ again. Nothing needs to be run in Supabase; the next Collect news run (or Run now on the News tab) picks up the same news, because nothing from the failed run was saved.
+
 ## 2026-12-18 — Old stories no longer arrive dated as new
 - Google News dates a story by when Google last saw or updated it, not by when it was published. "Humayun becomes SAFA president" (published 2 Jan 2026) came in dated 15 Dec 2026, so the AI rated it High as fresh news and it could have gone into the brief.
 - Now, for each new Google News article, Collect news opens the story the link points to and reads the date the publisher put on the page. If that is clearly older than Google's date, the page's date is saved instead. If it is **more than 30 days old, the item is saved as Removed** ("Old article check"), so it never reaches the AI rating or the brief; Filters > Show: Removed, then Restore, brings one back.

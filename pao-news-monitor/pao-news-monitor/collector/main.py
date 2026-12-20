@@ -243,6 +243,10 @@ def run(only=None, sources=None, dry_run=False, workers=8):
         r["first_seen_at"] = iso(started)
         if r["id"] in old_ids:
             r["removed_at"], r["removed_by"] = iso(started), article_dates.REMOVED_BY
+    if old_ids:   # Supabase saves a batch in one go and refuses it unless every row has the same fields
+        for r in rows:
+            r.setdefault("removed_at", None)
+            r.setdefault("removed_by", None)
         if problems:
             for k in NEW_ITEM_FIELDS:
                 r.pop(k, None)
