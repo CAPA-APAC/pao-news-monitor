@@ -170,3 +170,35 @@ def test_full_run_saves_the_old_story_as_removed_with_its_real_date(monkeypatch,
     assert gn and all(i["removed_by"] == ad.REMOVED_BY and i["removed_at"] for i in gn)
     assert all(i["published_at"].startswith("2026-01-02") for i in gn)
     assert "older than 30 days saved as Removed" in summary["article_dates"]
+
+
+def test_rows_saved_together_all_have_the_same_fields(monkeypatch, tmp_path):
+    """Supabase refuses a batch whose rows differ in fields ("All object keys must match", Collect failed 20 Dec)."""
+    from collector import main, pagewatch, websites
+    from collector import store as store_mod
+    from tests.test_collector import GOOGLE_RSS, HOME, NEWS, fake_fetch, pao
+
+    monkeypatch.setattr(store_mod, "ROOT", tmp_path)
+    monkeypatch.setattr(main, "load_paos", lambda: [pao()])
+    monkeypatch.delenv("GMAIL_ADDRESS", raising=False)
+    monkeypatch.delenv("NEWSAPI_KEY", raising=False)
+    pages = {"https://www.icai.org/news": NEWS, "https://www.icai.org": HOME, "https://news.google.com": GOOGLE_RSS}
+    monkeypatch.setattr(websites, "fetch", fake_fetch(pages))
+    monkeypatch.setattr(news_search, "fetch", fake_fetch(pages))
+    monkeypatch.setattr(pagewatch, "fetch", fake_fetch(pages))
+    monkeypatch.setattr(news_search.GATE, "tripped", False)
+
+    class Mixed(Net):                     # the first article is from January, the second is recent
+        def page(self, url):
+            self.calls.append("page")
+            return page() if self.calls.count("page") == 1 else page(published="2026-12-16T03:00:00+00:00")
+    monkeypatch.setattr(ad, "Net", lambda: Mixed(None))
+
+    saved = []
+    real_insert = store_mod.JsonStore.insert_items
+    monkeypatch.setattr(store_mod.JsonStore, "insert_items", lambda self, rows: (saved.extend(rows), real_insert(self, rows))[1])
+    main.run(sources=["google_news", "website"])
+    google = [r for r in saved if r["source"] == "google_news"]
+    assert len(google) == 2 and sum(1 for r in google if r["removed_by"]) == 1      # one old, one recent
+    assert len({frozenset(r) for r in saved}) == 1                                    # every row has the same fields
+    assert any(r["source"] == "website" for r in saved)
