@@ -69,11 +69,11 @@ def _inline(text, sources):
     def cite(m):
         s = sources.get(int(m.group(1)))
         if s and s.get("url"):
-            return (f'<a href="{html.escape(s["url"], quote=True)}" style="color:#0e5a57;text-decoration:none;font-size:80%;'
+            return (f'<a href="{html.escape(s["url"], quote=True)}" style="color:#d1204e;text-decoration:none;font-size:80%;'
                     f'vertical-align:super" title="{html.escape(s.get("pao", "") + ": " + s.get("title", ""), quote=True)}">[{m.group(1)}]</a>')
         return f'<span style="font-size:80%;vertical-align:super">[{m.group(1)}]</span>'
     h = re.sub(r"\[(\d{1,3})\]", cite, h)
-    h = re.sub(r"(^|\s)(https?://[^\s<]+)", lambda m: f'{m.group(1)}<a href="{m.group(2)}" style="color:#0e5a57">'
+    h = re.sub(r"(^|\s)(https?://[^\s<]+)", lambda m: f'{m.group(1)}<a href="{m.group(2)}" style="color:#d1204e">'
                f'{m.group(2) if len(m.group(2)) <= 70 else m.group(2)[:67] + "…"}</a>', h)
     return h
 

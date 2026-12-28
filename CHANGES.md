@@ -2,6 +2,12 @@
 
 Plain-language log of what changed and why, for anyone who isn't reading the code. One entry per fix or feature, newest first. See the User Guide for how to use each thing; see `_bmad-output/.../addendum.md` for technical detail.
 
+## 2026-12-28 — Date calendar on a PC, and no more green
+- **News > Filters > Dates, with a mouse:** pressing on one day and dragging to another did nothing; it now picks that range (clicking the first and then the last day still works). Choosing dates older than what was loaded kept showing the old range until the older items arrived; the new range now shows straight away. Moving the mouse no longer rebuilds the days under the pointer, and the panel uses the full height of the window so the last week is not cut off.
+- **Green and teal are gone** from buttons, links, dropdowns, hover, focus, selected and pressed states on every tab. They are CAPA crimson now, or neutral grey for boxes that only inform, such as the AI suggestion. Emailed and downloaded briefs use crimson links too.
+- On Projects, "Other call for comments" is now magenta (was teal) and "Implementation / effective date" is brown (was green). On Events, Associates are magenta and Regional networks brown. An approved brief has a black or white label.
+- Green stays in one place: the "OK" lights for source health, beside amber and red.
+
 ## 2026-12-20 — Fix: Collect news failed with "All object keys must match"
 - The previous change (old-story check) saved the old articles with two extra fields, so the batch sent to Supabase had rows with different fields and Supabase refused all of it. Collect news failed on the morning of 20 Dec (05:00) and saved nothing from that run.
 - Every row in the batch now carries the same fields. A test now fails if they ever differ again. Nothing needs to be run in Supabase; the next Collect news run (or Run now on the News tab) picks up the same news, because nothing from the failed run was saved.

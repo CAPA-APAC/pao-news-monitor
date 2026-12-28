@@ -243,7 +243,7 @@
     } catch (e) { A.toast("Couldn't change: " + e.message, true); }
   }
   const DOC_CSS = "body{font-family:Calibri,Arial,sans-serif;font-size:11pt;line-height:1.4}h1{font-size:18pt}h2{font-size:14pt;margin-top:14pt}" +
-    "h3{font-size:12pt}blockquote{color:#555;border-left:3px solid #ccc;margin:0;padding-left:8px}a{color:#0e5a57}li{margin:2pt 0}";
+    "h3{font-size:12pt}blockquote{color:#555;border-left:3px solid #ccc;margin:0;padding-left:8px}a{color:#d1204e}li{margin:2pt 0}";
   // the "draft written by AI - please review" banner is for staff, not recipients
   function forRecipients() {
     const doc = $("#brief-doc").cloneNode(true);

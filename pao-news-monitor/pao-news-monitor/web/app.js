@@ -822,7 +822,7 @@
     saveFilters();
     const since = dateRange(filters()).since;
     const needMore = state.loadedSince !== undefined && state.loadedSince !== null && (!since || since < state.loadedSince);
-    needMore ? reload() : render();
+    if (needMore) { renderCalendar(); reload(); } else render();   // older items are fetched first: show the new dates straight away
   }
 
   function renderCalendar() {
@@ -846,13 +846,6 @@
     }
     const loadedFrom = state.loadedSince ? dayKey(new Date(state.loadedSince)) : null;
     const todayKey = dayKey(today);
-    let lo = null, hi = null;
-    if (state.cal.pending) {
-      const other = state.cal.hover || state.cal.pending;
-      [lo, hi] = [state.cal.pending, other].sort();
-    } else if (state.date.from) {
-      [lo, hi] = [state.date.from, state.date.to];
-    }
     const month = (first) => {
       const y = first.getFullYear(), m = first.getMonth();
       const days = new Date(y, m + 1, 0).getDate();
@@ -862,9 +855,6 @@
         const k = `${y}-${pad(m + 1)}-${pad(d)}`;
         const future = k > todayKey;
         const cls = ["cal-day"];
-        if (lo && k >= lo && k <= hi) cls.push("in-range");
-        if (k === lo) cls.push("start");
-        if (k === hi) cls.push("end");
         if (k === todayKey) cls.push("today");
         const known = !loadedFrom || k >= loadedFrom;
         const n = counts[k];
@@ -877,14 +867,49 @@
     };
     const right = state.cal.month;   // one month at a time keeps the panel small, especially on a phone
     box.innerHTML = month(right);
+    paintRange();
     $(".cal-nav.next").disabled = right.getFullYear() * 12 + right.getMonth() >= today.getFullYear() * 12 + today.getMonth();
     $("#cal-hint").textContent = state.cal.pending
       ? "Now click the end date (or the same day again for just that day)."
-      : "Click a start date, then an end date. The small number is how many items are dated that day.";
+      : "Click a start date, then an end date, or drag across the days. The small number is how many items are dated that day.";
+  }
+
+  // Colour the chosen days without rebuilding them: a button that is replaced under the mouse can lose its click.
+  function paintRange() {
+    let lo = null, hi = null;
+    if (state.cal.pending) [lo, hi] = [state.cal.pending, state.cal.hover || state.cal.pending].sort();
+    else if (state.date.from) [lo, hi] = [state.date.from, state.date.to];
+    for (const b of $$("#cal-months [data-day]")) {
+      const k = b.dataset.day;
+      b.classList.toggle("in-range", !!lo && k >= lo && k <= hi);
+      b.classList.toggle("start", k === lo);
+      b.classList.toggle("end", k === hi);
+    }
   }
 
   function wireCalendar() {
     const panel = $("#date-pick");
+    const dayAt = (e) => { const b = document.elementFromPoint(e.clientX, e.clientY)?.closest?.("#cal-months [data-day]"); return b && !b.disabled ? b.dataset.day : null; };
+    // With a mouse a range can also be dragged: press on the first day, let go on the last. (Touch keeps tap, tap: dragging scrolls.)
+    let press = null;
+    $("#cal-months").addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse" && e.button === 0) press = { day: dayAt(e), dragging: false };
+    });
+    document.addEventListener("pointermove", (e) => {
+      if (!press?.day) return;
+      const k = dayAt(e);
+      if (!k || (k === press.day && !press.dragging)) return;
+      if (!press.dragging) { press.dragging = true; state.cal.pending = press.day; }
+      if (k !== state.cal.hover) { state.cal.hover = k; paintRange(); }
+    });
+    document.addEventListener("pointerup", () => {
+      const p = press; press = null;
+      if (!p?.dragging) return;
+      const [from, to] = [p.day, state.cal.hover || p.day].sort();
+      setDates({ from, to });
+      setTimeout(() => (panel.open = false), 0);   // after the click event that follows a mouse release
+    });
+    document.addEventListener("pointercancel", () => { press = null; });
     panel.addEventListener("toggle", () => {
       if (panel.open) { $$(".multi").forEach((o) => { if (o !== panel) o.open = false; }); state.cal.month = null; renderCalendar(); }
       else { state.cal.pending = null; state.cal.hover = null; }
@@ -910,7 +935,7 @@
     $("#cal-months").addEventListener("mouseover", (e) => {
       const day = e.target.closest("[data-day]");
       if (!state.cal.pending || !day || day.dataset.day === state.cal.hover) return;
-      state.cal.hover = day.dataset.day; renderCalendar();
+      state.cal.hover = day.dataset.day; paintRange();
     });
   }
 
@@ -1295,7 +1320,10 @@
       $(".src-list").innerHTML = navRows();
     });
     // the less-used filters sit behind one button
-    const setFilters = (open) => { $("#filters-more").hidden = !open; $("#filters-toggle").setAttribute("aria-expanded", String(open)); };
+    // the panel may use all the height left under it, so the calendar's last week is not cut off on a laptop
+    const fitFilters = () => { const p = $("#filters-more"); if (!p.hidden) p.style.maxHeight = Math.max(240, innerHeight - p.getBoundingClientRect().top - 12) + "px"; };
+    const setFilters = (open) => { $("#filters-more").hidden = !open; $("#filters-toggle").setAttribute("aria-expanded", String(open)); fitFilters(); };
+    window.addEventListener("resize", fitFilters);
     $("#filters-toggle").addEventListener("click", () => setFilters($("#filters-more").hidden));
     $("#accept-all-dialog").addEventListener("close", (e) => { const go = e.target.returnValue === "go", act = bulkAction; e.target.returnValue = ""; bulkAction = null; if (go && act) act(); });
     $("#translate-all").addEventListener("click", () => {
